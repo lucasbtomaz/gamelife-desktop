@@ -3037,3 +3037,34 @@ input::placeholder, select:invalid {
   .library-compact-list .library-shared-subscriptions { grid-row: 3; }
   .library-compact-list .library-game-actions { grid-column: 2; }
 }
+
+/* Integração com a Steam (Configurações e ficha do jogo) */
+.steam-integracao { margin-top: 1rem; display: grid; gap: .75rem; }
+.steam-integracao h3 { margin: .5rem 0 0; font-size: 15px; }
+.steam-ajuda { color: var(--muted); font-size: 13px; margin: 0; }
+.steam-ok { color: var(--emerald); font-size: 12px; margin-left: .4rem; }
+.steam-linha { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+.steam-linha label { flex-basis: 100%; margin: 0; }
+.steam-linha input { flex: 1 1 220px; min-inline-size: 0; }
+.steam-contas, .steam-pendencias { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+.steam-contas li, .steam-pendencia {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem;
+  padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.03);
+}
+.steam-contas small, .steam-pendencia small { display: block; color: var(--muted); font-size: 12px; }
+.steam-pendencia label { display: flex; flex-direction: column; gap: .25rem; font-size: 12px; color: var(--muted); }
+.steam-pendencia-acoes { display: flex; flex-wrap: wrap; gap: .5rem; }
+.steam-pendencia > p { flex-basis: 100%; margin: 0; color: var(--rose); }
+.steam-sincronizar { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.steam-sincronizar small { color: var(--muted); }
+.steam-resumo { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: rgba(6, 182, 212, 0.06); }
+.steam-resumo ul { list-style: none; margin: 0 0 .5rem; padding: 0; display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; font-size: 13px; }
+.steam-resumo strong { color: var(--cyan); }
+.steam-resumo p { margin: .25rem 0 0; font-size: 13px; }
+.steam-resumo .steam-conta-erro { color: var(--amber); }
+.steam-detalhe { margin-bottom: 1rem; }
+.steam-detalhe h2 { font-size: 16px; margin-top: 0; }
+.steam-detalhe table { inline-size: 100%; border-collapse: collapse; font-size: 13px; }
+.steam-detalhe th, .steam-detalhe td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+.steam-detalhe thead th { color: var(--muted); font-weight: 600; }
+.steam-detalhe tbody th small { color: var(--muted); font-weight: 400; }

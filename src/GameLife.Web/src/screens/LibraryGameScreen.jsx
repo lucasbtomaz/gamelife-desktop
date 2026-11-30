@@ -1,4 +1,5 @@
 import LibraryGameForm from '../components/LibraryGameForm.jsx';
+import SteamDetalheJogo from '../components/SteamDetalheJogo.jsx';
 
 export default function LibraryGameScreen({ game, platforms, saving, onSubmit, onBack, message }) {
   const editing = Boolean(game);
@@ -15,6 +16,8 @@ export default function LibraryGameScreen({ game, platforms, saving, onSubmit, o
           : 'Cadastre o jogo uma única vez e marque todas as plataformas onde você o possui.'}</p>
       </div>
     </header>
+
+    {editing && <SteamDetalheJogo jogoId={game.jogoId} />}
 
     <section className="form-card library-editor-card">
       <LibraryGameForm

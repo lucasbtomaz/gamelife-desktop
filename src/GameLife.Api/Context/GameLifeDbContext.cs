@@ -1,4 +1,5 @@
 using gamelife_api.Models;
+using gamelife_api.Models.Steam;
 using Microsoft.EntityFrameworkCore;
 
 namespace gamelife_api.Context
@@ -25,9 +26,16 @@ namespace gamelife_api.Context
 
         public DbSet<MinhaAssinatura> MinhasAssinaturas { get; set; }
 
+        public DbSet<ContaSteam> ContasSteam { get; set; }
+        public DbSet<VinculoSteamJogo> VinculosSteamJogos { get; set; }
+        public DbSet<DadosContaSteamJogo> DadosContasSteamJogos { get; set; }
+        public DbSet<PendenciaVinculoSteam> PendenciasVinculoSteam { get; set; }
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             modelBuilder.Entity<MinhaAssinatura>().HasIndex(item => item.Servico).IsUnique();
+
+            ConfigurarSteam(modelBuilder);
 
             modelBuilder.Entity<ColecaoJogo>()
                 .HasKey(item => new { item.ColecaoId, item.JogoId });
@@ -85,6 +93,40 @@ namespace gamelife_api.Context
                 .WithMany()
                 .HasForeignKey(item => item.PosseJogoId)
                 .OnDelete(DeleteBehavior.Restrict);
+        }
+
+        private static void ConfigurarSteam(ModelBuilder modelBuilder)
+        {
+            modelBuilder.Entity<ContaSteam>().ToTable("ContasSteam");
+            modelBuilder.Entity<ContaSteam>().HasIndex(item => item.SteamId).IsUnique();
+
+            modelBuilder.Entity<VinculoSteamJogo>().ToTable("VinculosSteamJogos");
+            modelBuilder.Entity<VinculoSteamJogo>().HasIndex(item => item.AppId).IsUnique();
+            modelBuilder.Entity<VinculoSteamJogo>()
+                .HasOne(item => item.Jogo)
+                .WithMany()
+                .HasForeignKey(item => item.JogoId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<DadosContaSteamJogo>().ToTable("DadosContasSteamJogos");
+            modelBuilder.Entity<DadosContaSteamJogo>()
+                .HasIndex(item => new { item.ContaSteamId, item.AppId })
+                .IsUnique();
+            modelBuilder.Entity<DadosContaSteamJogo>()
+                .HasOne(item => item.ContaSteam)
+                .WithMany(conta => conta.Jogos)
+                .HasForeignKey(item => item.ContaSteamId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<PendenciaVinculoSteam>().ToTable("PendenciasVinculoSteam");
+            modelBuilder.Entity<PendenciaVinculoSteam>()
+                .HasIndex(item => new { item.AppId, item.Origem })
+                .IsUnique();
+            modelBuilder.Entity<PendenciaVinculoSteam>()
+                .HasOne(item => item.JogoSugerido)
+                .WithMany()
+                .HasForeignKey(item => item.JogoSugeridoId)
+                .OnDelete(DeleteBehavior.SetNull);
         }
     }
 }
