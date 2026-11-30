@@ -13,6 +13,7 @@ public sealed class SincronizacaoSteamServiceTests : IDisposable
 
     private readonly BancoSqliteEmMemoria _banco = new();
     private readonly SteamClienteFalso _steam = new();
+    private readonly TravaSincronizacaoSteam _trava = new();
 
     public SincronizacaoSteamServiceTests()
     {
@@ -26,7 +27,7 @@ public sealed class SincronizacaoSteamServiceTests : IDisposable
     private async Task<gamelife_api.Contracts.ResultadoSincronizacaoSteamResponse> SincronizarAsync()
     {
         await using var contexto = _banco.NovoContexto();
-        return await new SincronizacaoSteamService(contexto, _steam).SincronizarAsync(CancellationToken.None);
+        return await new SincronizacaoSteamService(contexto, _steam, _trava).SincronizarAsync(CancellationToken.None);
     }
 
     [Fact]
@@ -249,7 +250,7 @@ public sealed class SincronizacaoSteamServiceTests : IDisposable
         Assert.Equal(0, (await SincronizarAsync()).PendenciasCriadas);
 
         await using (var contexto = _banco.NovoContexto())
-            await new SincronizacaoSteamService(contexto, _steam).VincularPendenciaAsync(pendenciaId, jogoId, CancellationToken.None);
+            await new SincronizacaoSteamService(contexto, _steam, _trava).VincularPendenciaAsync(pendenciaId, jogoId, CancellationToken.None);
 
         await using var verificacao = _banco.NovoContexto();
         Assert.Equal(1, await verificacao.Jogos.CountAsync());
@@ -272,7 +273,7 @@ public sealed class SincronizacaoSteamServiceTests : IDisposable
         await using (var contexto = _banco.NovoContexto())
         {
             var id = (await contexto.PendenciasVinculoSteam.SingleAsync()).Id;
-            await new SincronizacaoSteamService(contexto, _steam).IgnorarPendenciaAsync(id, CancellationToken.None);
+            await new SincronizacaoSteamService(contexto, _steam, _trava).IgnorarPendenciaAsync(id, CancellationToken.None);
         }
 
         var resultado = await SincronizarAsync();
@@ -292,6 +293,49 @@ public sealed class SincronizacaoSteamServiceTests : IDisposable
         }
 
         await Assert.ThrowsAsync<SteamIntegracaoException>(SincronizarAsync);
+    }
+
+    [Fact]
+    public async Task SegundaSincronizacaoSimultaneaNaMesmaAplicacaoEhRecusada()
+    {
+        _steam.Iniciou = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _steam.Liberar = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var primeira = SincronizarAsync();
+        await _steam.Iniciou.Task.WaitAsync(TimeSpan.FromSeconds(10));
+
+        var erro = await Assert.ThrowsAsync<SteamIntegracaoException>(SincronizarAsync);
+
+        _steam.Liberar.SetResult();
+        await primeira;
+        Assert.Contains("em andamento", erro.Message);
+    }
+
+    // Regressão: a trava era um campo estático e bloqueava sincronizações de outras
+    // instâncias do processo, deixando a suíte instável quando os testes rodavam em paralelo.
+    [Fact]
+    public async Task SincronizacaoEmAndamentoNaoBloqueiaOutraAplicacao()
+    {
+        _steam.Iniciou = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _steam.Liberar = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var primeira = SincronizarAsync();
+        await _steam.Iniciou.Task.WaitAsync(TimeSpan.FromSeconds(10));
+
+        using var outroBanco = new BancoSqliteEmMemoria();
+        await using (var contexto = outroBanco.NovoContexto())
+        {
+            contexto.ContasSteam.Add(new ContaSteam { SteamId = ContaA, Apelido = "Outra" });
+            await contexto.SaveChangesAsync();
+        }
+        var outroSteam = new SteamClienteFalso().Biblioteca(ContaA, new JogoSteam(10, "Portal 2", 60, Ontem));
+        await using (var contexto = outroBanco.NovoContexto())
+        {
+            var resultado = await new SincronizacaoSteamService(contexto, outroSteam, new TravaSincronizacaoSteam())
+                .SincronizarAsync(CancellationToken.None);
+            Assert.NotNull(resultado);
+        }
+
+        _steam.Liberar.SetResult();
+        await primeira;
     }
 
     public void Dispose() => _banco.Dispose();

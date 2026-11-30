@@ -50,10 +50,16 @@ public sealed class SteamClienteFalso : ISteamWebApiClient
         return this;
     }
 
-    public Task<IReadOnlyList<JogoSteam>> ObterBibliotecaAsync(string steamId, CancellationToken cancellationToken)
+    /// <summary>Quando definido, a leitura da biblioteca avisa que começou e espera ser liberada.</summary>
+    public TaskCompletionSource? Iniciou { get; set; }
+    public TaskCompletionSource? Liberar { get; set; }
+
+    public async Task<IReadOnlyList<JogoSteam>> ObterBibliotecaAsync(string steamId, CancellationToken cancellationToken)
     {
+        Iniciou?.TrySetResult();
+        if (Liberar is not null) await Liberar.Task.WaitAsync(cancellationToken);
         if (ContasComFalha.Contains(steamId)) throw new SteamPerfilPrivadoException(steamId);
-        return Task.FromResult<IReadOnlyList<JogoSteam>>(Bibliotecas.GetValueOrDefault(steamId) ?? []);
+        return Bibliotecas.GetValueOrDefault(steamId) ?? [];
     }
 
     public Task<ConquistasSteam?> ObterConquistasAsync(string steamId, int appId, CancellationToken cancellationToken)

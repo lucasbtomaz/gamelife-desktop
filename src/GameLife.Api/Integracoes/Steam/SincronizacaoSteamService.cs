@@ -17,21 +17,20 @@ public sealed class SincronizacaoSteamService
     public const string NomeCanalSteam = "Steam";
     public const string TipoConquistaCemPorCento = "100% Steam";
 
-    // Uma sincronização por vez, mesmo se o botão for clicado duas vezes.
-    private static readonly SemaphoreSlim Exclusao = new(1, 1);
-
     private readonly GameLifeDbContext _contexto;
     private readonly ISteamWebApiClient _steam;
+    private readonly TravaSincronizacaoSteam _trava;
 
-    public SincronizacaoSteamService(GameLifeDbContext contexto, ISteamWebApiClient steam)
+    public SincronizacaoSteamService(GameLifeDbContext contexto, ISteamWebApiClient steam, TravaSincronizacaoSteam trava)
     {
         _contexto = contexto;
         _steam = steam;
+        _trava = trava;
     }
 
     public async Task<ResultadoSincronizacaoSteamResponse> SincronizarAsync(CancellationToken cancellationToken)
     {
-        if (!await Exclusao.WaitAsync(TimeSpan.Zero, cancellationToken))
+        if (!await _trava.TentarEntrarAsync(cancellationToken))
             throw new SteamIntegracaoException("Já existe uma sincronização da Steam em andamento.");
 
         try
@@ -40,7 +39,7 @@ public sealed class SincronizacaoSteamService
         }
         finally
         {
-            Exclusao.Release();
+            _trava.Sair();
         }
     }
 

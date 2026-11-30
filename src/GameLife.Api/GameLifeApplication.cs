@@ -30,6 +30,7 @@ public static class GameLifeApplication
             client.DefaultRequestHeaders.UserAgent.ParseAdd("GameLife/1.0");
         });
         builder.Services.AddScoped<ContasSteamService>();
+        builder.Services.AddSingleton<TravaSincronizacaoSteam>();
         builder.Services.AddScoped<SincronizacaoSteamService>();
         // As URLs da Steam carregam a chave na query string: nada de logar requisições HTTP.
         builder.Logging.AddFilter("System.Net.Http.HttpClient", LogLevel.Warning);
