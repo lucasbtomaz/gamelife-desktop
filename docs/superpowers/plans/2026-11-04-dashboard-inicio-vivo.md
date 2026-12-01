@@ -17,7 +17,7 @@
 - Preservar dados, migrations e comportamento das outras telas.
 - Manter o visual atual do GameLife, sem reproduzir literalmente as cores da planilha.
 - Exibir as onze categorias principais do print mesmo com valor zero e acrescentar plataformas desconhecidas sem perder dados.
-- Começar os anos em 2024, exibir pelo menos até 2043 e ampliar o intervalo quando necessário.
+- Começar os anos em 2020, exibir pelo menos até 2043 e ampliar o intervalo quando necessário.
 - Escrever e executar o teste que falha antes de cada mudança de comportamento.
 
 ## Foco da revisão

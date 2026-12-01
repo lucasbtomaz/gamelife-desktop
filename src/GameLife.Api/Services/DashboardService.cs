@@ -62,6 +62,14 @@ public sealed class DashboardService(GameLifeDbContext contexto, PerfilService p
             .DefaultIfEmpty(0)
             .Max();
 
+        var menorAnoFinalizado = acompanhamentosFinalizados
+            .Where(item => item.DataStatus.HasValue)
+            .Select(item => item.DataStatus!.Value.Year)
+            .DefaultIfEmpty(2020)
+            .Min();
+
+        var primeiroAno = Math.Min(2020, menorAnoFinalizado);
+
         var ultimoAno = Math.Max(
             2043,
             Math.Max(hoje.Year, maiorAnoFinalizado));
@@ -71,7 +79,7 @@ public sealed class DashboardService(GameLifeDbContext contexto, PerfilService p
             .GroupBy(item => item.DataStatus!.Value.Year)
             .ToDictionary(grupo => grupo.Key, grupo => grupo.Count());
 
-        var zeradosPorAno = Enumerable.Range(2024, ultimoAno - 2024 + 1)
+        var zeradosPorAno = Enumerable.Range(primeiroAno, ultimoAno - primeiroAno + 1)
             .Select(ano => new DashboardAnoResponse(ano, contagemPorAno.GetValueOrDefault(ano)))
             .ToArray();
 
