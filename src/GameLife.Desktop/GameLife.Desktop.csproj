@@ -13,6 +13,7 @@
   <ItemGroup>
     <ProjectReference Include="..\GameLife.Api\GameLife.Api.csproj" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4314.35" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.10" />
   </ItemGroup>
 
   <ItemGroup>

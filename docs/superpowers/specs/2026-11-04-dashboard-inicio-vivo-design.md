@@ -10,7 +10,7 @@ Transformar a tela inicial em um resumo vivo da biblioteca. Os indicadores devem
 - Exibir o tempo desde a entrada em anos completos.
 - Exibir jogos zerados, horas dos jogos zerados, total da biblioteca, conquistas possíveis, conquistas obtidas e percentual de conquistas.
 - Exibir jogos zerados por plataforma e jogos da biblioteca por plataforma.
-- Exibir o total de jogos zerados por ano, começando em 2024 e mantendo vinte anos visíveis; o intervalo cresce quando o ano atual ultrapassar 2043.
+- Exibir o total de jogos zerados por ano, começando em 2020 (ou no ano do zerado mais antigo, se anterior); o intervalo cresce quando o ano atual ultrapassar 2043.
 - Manter os cards, painéis, cores e responsividade já usados pelo GameLife. Os prints definem as informações e a organização, não a aparência literal da planilha.
 - Preservar o perfil, jogos recentes e conquistas recentes que já existem na tela inicial.
 

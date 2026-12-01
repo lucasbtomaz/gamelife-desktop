@@ -8,6 +8,8 @@ using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Web.WebView2.Core;
+using gamelife_api.Services.Seguranca;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace GameLife.Desktop;
 
@@ -46,7 +48,13 @@ public partial class MainWindow : Window
                     $"--ConnectionStrings:GameLife={connectionString}",
                     $"--DatabaseProvider={GameLifeStartup.ProvedorSqlite}"
                 ],
-                builder => builder.WebHost.UseUrls("http://127.0.0.1:0"));
+                builder =>
+                {
+                    builder.WebHost.UseUrls("http://127.0.0.1:0");
+                    // A chave da Steam fica cifrada com DPAPI ao lado do banco (pasta data/, fora do Git).
+                    builder.Services.Replace(ServiceDescriptor.Singleton<IArmazenamentoSegredos>(
+                        new ArmazenamentoSegredosDpapi(Path.GetDirectoryName(databasePath)!)));
+                });
 
             await _aplicacao.StartAsync(cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();

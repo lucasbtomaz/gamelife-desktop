@@ -157,6 +157,40 @@ public sealed class LocalDatabaseTests : IDisposable
     }
 
     [Fact]
+    public async Task CriaTabelasDaSteamEmBancoExistenteSemPerderDados()
+    {
+        var path = Path.Combine(_directory, "data", "sem-steam.db");
+        await using (var antigo = NewContext(path))
+        {
+            await antigo.Database.EnsureCreatedAsync();
+            antigo.PossesJogos.Add(new PosseJogo
+            {
+                Jogo = new Jogo { Titulo = "Jogo preservado" },
+                Canal = new Canal { Nome = "STEAM", PermitePosse = true },
+                CompraDigital = true
+            });
+            await antigo.SaveChangesAsync();
+            await antigo.Database.ExecuteSqlRawAsync("""
+                DROP TABLE "DadosContasSteamJogos";
+                DROP TABLE "ContasSteam";
+                DROP TABLE "VinculosSteamJogos";
+                DROP TABLE "PendenciasVinculoSteam";
+                """);
+        }
+
+        await LocalDatabase.PrepararAsync(path, legacyMySqlConnectionString: null);
+
+        await using var atualizado = NewContext(path);
+        Assert.Equal(1, await atualizado.Jogos.CountAsync());
+        Assert.Equal(1, await atualizado.PossesJogos.CountAsync());
+        Assert.Equal(0, await atualizado.ContasSteam.CountAsync());
+        Assert.Equal(0, await atualizado.VinculosSteamJogos.CountAsync());
+        Assert.Equal(0, await atualizado.DadosContasSteamJogos.CountAsync());
+        Assert.Equal(0, await atualizado.PendenciasVinculoSteam.CountAsync());
+        Assert.Single(Directory.GetFiles(Path.Combine(_directory, "Backups"), "*.db"));
+    }
+
+    [Fact]
     public async Task CriaIndiceUnicoDePosseSemAlterarDadosExistentes()
     {
         var path = Path.Combine(_directory, "data", "sem-indice-posse.db");

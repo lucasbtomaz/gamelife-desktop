@@ -470,6 +470,136 @@ namespace gamelife_api.Migrations
                     b.ToTable("RegistrosPrecos");
                 });
 
+            modelBuilder.Entity("gamelife_api.Models.Steam.ContaSteam", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    b.Property<string>("Apelido")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)");
+
+                    b.Property<string>("SteamId")
+                        .IsRequired()
+                        .HasMaxLength(17)
+                        .HasColumnType("varchar(17)");
+
+                    b.Property<DateTime?>("UltimaSincronizacao")
+                        .HasColumnType("datetime(6)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SteamId")
+                        .IsUnique();
+
+                    b.ToTable("ContasSteam", (string)null);
+                });
+
+            modelBuilder.Entity("gamelife_api.Models.Steam.DadosContaSteamJogo", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    b.Property<int>("AppId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("AtualizadoEm")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<DateTime?>("CemPorCentoEm")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<DateTime?>("ConquistasLidasEm")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int?>("ConquistasObtidas")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("ConquistasPossiveis")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ContaSteamId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("MinutosJogados")
+                        .HasColumnType("int");
+
+                    b.Property<string>("NomeSteam")
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<DateTime?>("UltimaVezJogado")
+                        .HasColumnType("datetime(6)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ContaSteamId", "AppId")
+                        .IsUnique();
+
+                    b.ToTable("DadosContasSteamJogos", (string)null);
+                });
+
+            modelBuilder.Entity("gamelife_api.Models.Steam.PendenciaVinculoSteam", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    b.Property<int>("AppId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CriadaEm")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int?>("JogoSugeridoId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("NomeSteam")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<int>("Origem")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Situacao")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("JogoSugeridoId");
+
+                    b.HasIndex("AppId", "Origem")
+                        .IsUnique();
+
+                    b.ToTable("PendenciasVinculoSteam", (string)null);
+                });
+
+            modelBuilder.Entity("gamelife_api.Models.Steam.VinculoSteamJogo", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    b.Property<int>("AppId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("JogoId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AppId")
+                        .IsUnique();
+
+                    b.HasIndex("JogoId");
+
+                    b.ToTable("VinculosSteamJogos", (string)null);
+                });
+
             modelBuilder.Entity("gamelife_api.Models.AcompanhamentoJogo", b =>
                 {
                     b.HasOne("gamelife_api.Models.Canal", "Canal")
@@ -607,6 +737,38 @@ namespace gamelife_api.Migrations
                     b.Navigation("ItemListaDesejos");
                 });
 
+            modelBuilder.Entity("gamelife_api.Models.Steam.DadosContaSteamJogo", b =>
+                {
+                    b.HasOne("gamelife_api.Models.Steam.ContaSteam", "ContaSteam")
+                        .WithMany("Jogos")
+                        .HasForeignKey("ContaSteamId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ContaSteam");
+                });
+
+            modelBuilder.Entity("gamelife_api.Models.Steam.PendenciaVinculoSteam", b =>
+                {
+                    b.HasOne("gamelife_api.Models.Jogo", "JogoSugerido")
+                        .WithMany()
+                        .HasForeignKey("JogoSugeridoId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("JogoSugerido");
+                });
+
+            modelBuilder.Entity("gamelife_api.Models.Steam.VinculoSteamJogo", b =>
+                {
+                    b.HasOne("gamelife_api.Models.Jogo", "Jogo")
+                        .WithMany()
+                        .HasForeignKey("JogoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Jogo");
+                });
+
             modelBuilder.Entity("gamelife_api.Models.Canal", b =>
                 {
                     b.Navigation("PossesJogos");
@@ -633,6 +795,11 @@ namespace gamelife_api.Migrations
                     b.Navigation("Colecoes");
 
                     b.Navigation("PossesJogos");
+                });
+
+            modelBuilder.Entity("gamelife_api.Models.Steam.ContaSteam", b =>
+                {
+                    b.Navigation("Jogos");
                 });
 #pragma warning restore 612, 618
         }

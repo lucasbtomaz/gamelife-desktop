@@ -148,7 +148,7 @@ test('mostra posse, preços e mantém formulário após erro de cotação', asyn
   });
 
   render(<WishlistScreen />);
-  expect(await screen.findByText('Já tenho')).toBeInTheDocument();
+  expect(await screen.findByText('Já tenho', { selector: '.owned-badge' })).toBeInTheDocument();
 
   fireEvent.change(screen.getByLabelText('Loja de Celeste'), { target: { value: 'EPIC' } });
   fireEvent.change(screen.getByLabelText('Preço atual de Celeste'), { target: { value: '19.90' } });
@@ -283,4 +283,44 @@ test('abre formulário de assinatura somente no modal, adiciona múltiplas, edit
   fireEvent.click(within(card).getByRole('button', { name: 'Remover assinatura PlayStation Plus de Hollow Knight: Silksong' }));
   await waitFor(() => expect(fetch).toHaveBeenLastCalledWith('/api/assinaturas/102', { method: 'DELETE' }));
   expect(within(card).queryByText('PlayStation Plus · Anunciado')).not.toBeInTheDocument();
+});
+
+test('filtra os jogos que já tenho pelo contador do topo e pelos filtros', async () => {
+  const itens = [
+    { id: 1, jogoId: 10, titulo: 'Celeste', jaTenho: true, menorPrecoAtual: 25, precosAtuais: [{ canalId: 1, canalNome: 'STEAM', precoAtual: 25, precoCheio: 50, disponivel: true }], historicoPrecos: [], assinaturas: [] },
+    { id: 2, jogoId: 20, titulo: 'Hades', jaTenho: false, menorPrecoAtual: null, precosAtuais: [], historicoPrecos: [], assinaturas: [] }
+  ];
+  fetch.mockImplementation(async (url) => ({ ok: true, json: async () => url === '/api/canais' ? [] : itens }));
+
+  render(<WishlistScreen />);
+  expect(await screen.findByRole('heading', { name: 'Hades' })).toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Mostrar os 1 jogos que já tenho' }));
+  expect(screen.getByRole('heading', { name: 'Celeste' })).toBeInTheDocument();
+  expect(screen.queryByRole('heading', { name: 'Hades' })).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Já tenho (1)' })).toHaveAttribute('aria-pressed', 'true');
+
+  fireEvent.click(screen.getByRole('button', { name: 'Sem cotação (1)' }));
+  expect(screen.getByRole('heading', { name: 'Hades' })).toBeInTheDocument();
+  expect(screen.queryByRole('heading', { name: 'Celeste' })).not.toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Todos (2)' }));
+  fireEvent.change(screen.getByLabelText('Ordenar por'), { target: { value: 'menor-preco' } });
+  const titulos = screen.getAllByRole('heading', { level: 2 }).map((titulo) => titulo.textContent);
+  expect(titulos.indexOf('Celeste')).toBeLessThan(titulos.indexOf('Hades'));
+});
+
+test('mostra a anotação uma vez e só abre a edição ao pedir', async () => {
+  fetch.mockImplementation(async (url) => ({
+    ok: true,
+    json: async () => url === '/api/canais' ? [] : [{ id: 5, jogoId: 50, titulo: '007 First Light', observacao: '40 horas', precosAtuais: [], historicoPrecos: [], assinaturas: [] }]
+  }));
+
+  render(<WishlistScreen />);
+  expect(await screen.findByText('40 horas')).toBeInTheDocument();
+  expect(screen.queryByLabelText('Editar observação de 007 First Light')).not.toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Editar anotação de 007 First Light' }));
+  expect(screen.getByLabelText('Editar observação de 007 First Light')).toHaveValue('40 horas');
+  expect(screen.getByRole('button', { name: 'Atualizar detalhes' })).toBeInTheDocument();
 });

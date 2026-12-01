@@ -131,6 +131,11 @@ public static class LocalDatabase
                 local, "IX_PossesJogos_JogoId_CanalId", cancellationToken);
             var uniqueSubscriptionIndexExists = await IndiceExisteAsync(
                 local, "IX_AssinaturasJogos_JogoId_Servico", cancellationToken);
+            var steamTablesExist =
+                await TabelaExisteAsync(local, "ContasSteam", cancellationToken) &&
+                await TabelaExisteAsync(local, "VinculosSteamJogos", cancellationToken) &&
+                await TabelaExisteAsync(local, "DadosContasSteamJogos", cancellationToken) &&
+                await TabelaExisteAsync(local, "PendenciasVinculoSteam", cancellationToken);
 
             var schemaNeedsUpgrade = !trackingTableExists ||
                                      !subscriptionsTableExists ||
@@ -146,7 +151,8 @@ public static class LocalDatabase
                                      !contasLojasExists ||
                                      !meusDispositivosExists ||
                                      !uniqueOwnershipIndexExists ||
-                                     !uniqueSubscriptionIndexExists;
+                                     !uniqueSubscriptionIndexExists ||
+                                     !steamTablesExist;
 
             SqliteDatabaseSnapshot? snapshot = null;
             if (databaseAlreadyExisted && (schemaNeedsUpgrade || legacyNeedsMerge))
@@ -363,6 +369,48 @@ public static class LocalDatabase
                 "AdicionadoEm" TEXT NOT NULL
             );
             CREATE UNIQUE INDEX IF NOT EXISTS "IX_MeusDispositivos_DispositivoCodigo" ON "MeusDispositivos" ("DispositivoCodigo");
+            CREATE TABLE IF NOT EXISTS "ContasSteam" (
+                "Id" INTEGER NOT NULL CONSTRAINT "PK_ContasSteam" PRIMARY KEY AUTOINCREMENT,
+                "SteamId" TEXT NOT NULL,
+                "Apelido" TEXT NOT NULL,
+                "UltimaSincronizacao" TEXT NULL
+            );
+            CREATE UNIQUE INDEX IF NOT EXISTS "IX_ContasSteam_SteamId" ON "ContasSteam" ("SteamId");
+            CREATE TABLE IF NOT EXISTS "DadosContasSteamJogos" (
+                "Id" INTEGER NOT NULL CONSTRAINT "PK_DadosContasSteamJogos" PRIMARY KEY AUTOINCREMENT,
+                "ContaSteamId" INTEGER NOT NULL,
+                "AppId" INTEGER NOT NULL,
+                "NomeSteam" TEXT NULL,
+                "MinutosJogados" INTEGER NOT NULL,
+                "UltimaVezJogado" TEXT NULL,
+                "ConquistasLidasEm" TEXT NULL,
+                "ConquistasObtidas" INTEGER NULL,
+                "ConquistasPossiveis" INTEGER NULL,
+                "CemPorCentoEm" TEXT NULL,
+                "AtualizadoEm" TEXT NOT NULL,
+                CONSTRAINT "FK_DadosContasSteamJogos_ContasSteam_ContaSteamId" FOREIGN KEY ("ContaSteamId") REFERENCES "ContasSteam" ("Id") ON DELETE CASCADE
+            );
+            CREATE UNIQUE INDEX IF NOT EXISTS "IX_DadosContasSteamJogos_ContaSteamId_AppId" ON "DadosContasSteamJogos" ("ContaSteamId", "AppId");
+            CREATE TABLE IF NOT EXISTS "PendenciasVinculoSteam" (
+                "Id" INTEGER NOT NULL CONSTRAINT "PK_PendenciasVinculoSteam" PRIMARY KEY AUTOINCREMENT,
+                "AppId" INTEGER NOT NULL,
+                "NomeSteam" TEXT NOT NULL,
+                "Origem" INTEGER NOT NULL,
+                "JogoSugeridoId" INTEGER NULL,
+                "Situacao" INTEGER NOT NULL,
+                "CriadaEm" TEXT NOT NULL,
+                CONSTRAINT "FK_PendenciasVinculoSteam_Jogos_JogoSugeridoId" FOREIGN KEY ("JogoSugeridoId") REFERENCES "Jogos" ("Id") ON DELETE SET NULL
+            );
+            CREATE UNIQUE INDEX IF NOT EXISTS "IX_PendenciasVinculoSteam_AppId_Origem" ON "PendenciasVinculoSteam" ("AppId", "Origem");
+            CREATE INDEX IF NOT EXISTS "IX_PendenciasVinculoSteam_JogoSugeridoId" ON "PendenciasVinculoSteam" ("JogoSugeridoId");
+            CREATE TABLE IF NOT EXISTS "VinculosSteamJogos" (
+                "Id" INTEGER NOT NULL CONSTRAINT "PK_VinculosSteamJogos" PRIMARY KEY AUTOINCREMENT,
+                "AppId" INTEGER NOT NULL,
+                "JogoId" INTEGER NOT NULL,
+                CONSTRAINT "FK_VinculosSteamJogos_Jogos_JogoId" FOREIGN KEY ("JogoId") REFERENCES "Jogos" ("Id") ON DELETE CASCADE
+            );
+            CREATE UNIQUE INDEX IF NOT EXISTS "IX_VinculosSteamJogos_AppId" ON "VinculosSteamJogos" ("AppId");
+            CREATE INDEX IF NOT EXISTS "IX_VinculosSteamJogos_JogoId" ON "VinculosSteamJogos" ("JogoId");
             """;
 
         await using var transaction = await contexto.Database.BeginTransactionAsync(cancellationToken);

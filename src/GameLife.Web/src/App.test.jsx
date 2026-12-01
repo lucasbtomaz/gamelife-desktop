@@ -154,6 +154,8 @@ test('edita uma ficha existente e adiciona outra plataforma sem duplicar o jogo'
     .mockResolvedValueOnce({ ok: true, json: async () => [] })
     .mockResolvedValueOnce({ ok: true, json: async () => [game] })
     .mockResolvedValueOnce({ ok: true, json: async () => ({ total: 1, zerados: 0, dropados: 0, naoTerminados: 1 }) })
+    // Ao abrir a ficha, o bloco Steam consulta /api/steam/jogos/34; este jogo não tem dados da Steam.
+    .mockResolvedValueOnce({ ok: false, status: 404, json: async () => null })
     .mockResolvedValueOnce({ ok: true, json: async () => updated });
 
   render(<App />);

@@ -474,10 +474,15 @@ public sealed class BibliotecaService
         tracking.Avaliacao = request.Avaliacao;
     }
 
+    public static string RemoverMarcas(string value) =>
+        value.Replace("\u2122", string.Empty, StringComparison.Ordinal)
+            .Replace("\u2120", string.Empty, StringComparison.Ordinal);
+
     public static string NormalizarTitulo(string? value)
     {
         if (string.IsNullOrWhiteSpace(value)) return string.Empty;
-        var decomposed = value.Trim()
+        // "™" e "℠" virariam "TM"/"SM" na normalização KC; removemos antes.
+        var decomposed = RemoverMarcas(value).Trim()
             .Normalize(NormalizationForm.FormKC)
             .Normalize(NormalizationForm.FormD);
         var key = new StringBuilder(decomposed.Length);

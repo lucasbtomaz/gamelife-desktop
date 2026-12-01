@@ -72,6 +72,8 @@ public sealed class DashboardResumoEndpointsTests : IClassFixture<GameLifeApiFac
         Assert.Equal(0, TotalDa(dashboard.ZeradosPorPlataforma, "PSN"));
         Assert.Equal(1, dashboard.ZeradosPorAno.Single(item => item.Ano == 2024).Total);
         Assert.Equal(0, dashboard.ZeradosPorAno.Single(item => item.Ano == 2043).Total);
+        Assert.Equal(2020, dashboard.ZeradosPorAno.First().Ano);
+        Assert.Equal(0, dashboard.ZeradosPorAno.Single(item => item.Ano == 2020).Total);
     }
 
     [Fact]

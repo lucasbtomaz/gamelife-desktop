@@ -15,6 +15,9 @@
 
 # GameLife local data and private imports
 /data/
+# Segredos locais (ex.: chave da Steam cifrada com DPAPI)
+*.key
+*.key.tmp
 **/appsettings.Local.json
 Backups/
 **/Backups/

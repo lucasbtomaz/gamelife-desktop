@@ -15,7 +15,16 @@ import {
 } from '../api/assinaturas.js';
 import AssinaturaModal from '../components/AssinaturaModal.jsx';
 import PriceHistoryChart from '../components/PriceHistoryChart.jsx';
-import { filtrarDesejos, formatarOrigens, obterOrigensMenores } from '../utils/wishlist.js';
+import {
+  aplicarFiltroDesejos,
+  contarFiltrosDesejos,
+  filtrarDesejos,
+  FILTROS_DESEJOS,
+  formatarOrigens,
+  obterOrigensMenores,
+  ORDENACOES_DESEJOS,
+  ordenarDesejos
+} from '../utils/wishlist.js';
 
 const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 const valor = (numero) => numero == null ? 'Sem preço' : moeda.format(numero);
@@ -46,6 +55,8 @@ export const classificarCotacao = (preco) => {
   return sinalizacoes;
 };
 
+const TAMANHO_PAGINA = 30;
+
 const situacaoClasse = (situacao) =>
   situacao === 'Disponível'
     ? 'sub-disponivel'
@@ -65,6 +76,10 @@ export default function WishlistScreen() {
   const [modalAssinatura, setModalAssinatura] = useState(null);
   const [salvandoAssinatura, setSalvandoAssinatura] = useState(false);
   const [busca, setBusca] = useState('');
+  const [filtro, setFiltro] = useState('todos');
+  const [ordem, setOrdem] = useState('nome');
+  const [limite, setLimite] = useState(TAMANHO_PAGINA);
+  const [notasAbertas, setNotasAbertas] = useState({});
 
   useEffect(() => {
     listarDesejos()
@@ -133,6 +148,7 @@ export default function WishlistScreen() {
         observacao: edicao.observacao?.trim() || null
       });
       setItens((lista) => lista.map((valorItem) => valorItem.id === item.id ? atualizado : valorItem));
+      setNotasAbertas((abertas) => ({ ...abertas, [item.id]: false }));
     } catch {
       setErro('Não foi possível atualizar os detalhes do desejo.');
     }
@@ -174,7 +190,20 @@ export default function WishlistScreen() {
   };
 
   const possuidos = itens.filter((item) => item.jaTenho).length;
-  const itensFiltrados = useMemo(() => filtrarDesejos(itens, busca), [itens, busca]);
+  const itensBuscados = useMemo(() => filtrarDesejos(itens, busca), [itens, busca]);
+  const contagens = useMemo(() => contarFiltrosDesejos(itensBuscados), [itensBuscados]);
+  const itensFiltrados = useMemo(
+    () => ordenarDesejos(aplicarFiltroDesejos(itensBuscados, filtro), ordem),
+    [itensBuscados, filtro, ordem]);
+  const itensVisiveis = itensFiltrados.slice(0, limite);
+
+  useEffect(() => setLimite(TAMANHO_PAGINA), [busca, filtro, ordem]);
+
+  const escolherFiltro = (chave) => setFiltro((atual) => atual === chave && chave !== 'todos' ? 'todos' : chave);
+  const editarNota = (item, aberta) => {
+    setNotasAbertas((abertas) => ({ ...abertas, [item.id]: aberta }));
+    if (aberta) setEdicoes((todas) => ({ ...todas, [item.id]: { observacao: item.observacao ?? '' } }));
+  };
 
   return <main id="lista-desejos">
     <header className="page-header">
@@ -184,8 +213,8 @@ export default function WishlistScreen() {
         <p>Registre por que quer jogar e acompanhe manualmente os preços.</p>
       </div>
       <div className="wishlist-summary">
-        <span><strong>{itens.length}</strong> desejos</span>
-        <span><strong>{possuidos}</strong> já tenho</span>
+        <button type="button" className={filtro === 'todos' ? 'is-active' : ''} aria-label={`Mostrar todos os ${itens.length} desejos`} onClick={() => setFiltro('todos')}><strong>{itens.length}</strong> desejos</button>
+        <button type="button" className={filtro === 'ja-tenho' ? 'is-active' : ''} aria-label={`Mostrar os ${possuidos} jogos que já tenho`} onClick={() => escolherFiltro('ja-tenho')}><strong>{possuidos}</strong> já tenho</button>
       </div>
     </header>
     {erro && <div className="feedback erro page-feedback" role="alert">{erro}</div>}
@@ -200,16 +229,38 @@ export default function WishlistScreen() {
       </form>
       <section className="wishlist-cards">
         {!carregando && itens.length > 0 && <div className="wishlist-search">
-          <label htmlFor="busca-desejos">Buscar por jogo ou loja</label>
-          <div><input id="busca-desejos" type="search" placeholder="Digite o nome do jogo ou da loja" value={busca} onChange={(evento) => setBusca(evento.target.value)} /><span>{itensFiltrados.length} de {itens.length}</span></div>
+          <div className="wishlist-search-row">
+            <div className="wishlist-search-field">
+              <label htmlFor="busca-desejos">Buscar por jogo ou loja</label>
+              <input id="busca-desejos" type="search" placeholder="Digite o nome do jogo ou da loja" value={busca} onChange={(evento) => setBusca(evento.target.value)} />
+            </div>
+            <div className="wishlist-sort-field">
+              <label htmlFor="ordem-desejos">Ordenar por</label>
+              <select id="ordem-desejos" value={ordem} onChange={(evento) => setOrdem(evento.target.value)}>
+                {Object.entries(ORDENACOES_DESEJOS).map(([chave, rotulo]) => <option key={chave} value={chave}>{rotulo}</option>)}
+              </select>
+            </div>
+          </div>
+          <div className="wishlist-filters" role="group" aria-label="Filtrar desejos">
+            {Object.entries(FILTROS_DESEJOS).map(([chave, { rotulo }]) => <button
+              type="button"
+              key={chave}
+              className={`filter-chip ${filtro === chave ? 'is-active' : ''}`}
+              aria-pressed={filtro === chave}
+              aria-label={`${rotulo} (${contagens[chave]})`}
+              onClick={() => escolherFiltro(chave)}
+            >{rotulo}<b aria-hidden="true">{contagens[chave]}</b></button>)}
+            <span className="wishlist-count">{itensFiltrados.length} de {itens.length}</span>
+          </div>
         </div>}
-        {carregando ? <div className="panel-card">Carregando desejos...</div> : itens.length === 0 ? <div className="panel-card wishlist-empty"><h2>Nenhum jogo na lista</h2><p>Adicione o primeiro jogo usando o formulário.</p></div> : itensFiltrados.length === 0 ? <div className="panel-card wishlist-empty"><h2>Nenhum desejo encontrado</h2><p>Tente buscar por outro jogo ou loja.</p></div> : itensFiltrados.map((item) => {
+        {carregando ? <div className="panel-card wishlist-empty">Carregando desejos...</div> : itens.length === 0 ? <div className="panel-card wishlist-empty"><h2>Nenhum jogo na lista</h2><p>Adicione o primeiro jogo usando o formulário.</p></div> : itensFiltrados.length === 0 ? <div className="panel-card wishlist-empty"><h2>Nenhum desejo encontrado</h2><p>Tente buscar por outro jogo, outra loja ou trocar o filtro.</p></div> : itensVisiveis.map((item) => {
           const cotacao = precos[item.id] || {};
           const assinaturas = item.assinaturas ?? [];
           const origens = obterOrigensMenores(item);
-          return <article className="wishlist-card" key={item.id}>
+          const editandoNota = Boolean(notasAbertas[item.id]);
+          return <article className={`wishlist-card ${item.jaTenho ? 'is-owned' : ''}`} key={item.id}>
             <div className="wishlist-card-head">
-              <div>
+              <div className="wishlist-card-title">
                 <h2>{item.titulo}</h2>
                 {item.jaTenho && <span className="owned-badge">Já tenho</span>}
               </div>
@@ -265,11 +316,15 @@ export default function WishlistScreen() {
               </div>
             )}
 
-            {item.observacao && <p className="wishlist-note">{item.observacao}</p>}
-            <form className="wish-edit-form" onSubmit={(e) => salvarDetalhes(e, item)}>
-              <input aria-label={`Editar observação de ${item.titulo}`} placeholder="Por que ou quando jogar" value={edicoes[item.id]?.observacao ?? item.observacao ?? ''} onChange={(e) => setEdicoes({ ...edicoes, [item.id]: { observacao: e.target.value } })} />
-              <button className="btn-primary" type="submit">Atualizar detalhes</button>
-            </form>
+            {editandoNota ? <form className="wish-edit-form" onSubmit={(e) => salvarDetalhes(e, item)}>
+              <input aria-label={`Editar observação de ${item.titulo}`} placeholder="Por que ou quando jogar" autoFocus value={edicoes[item.id]?.observacao ?? item.observacao ?? ''} onChange={(e) => setEdicoes({ ...edicoes, [item.id]: { observacao: e.target.value } })} />
+              <button className="btn-primary btn-compact" type="submit">Atualizar detalhes</button>
+              <button className="btn-ghost btn-compact" type="button" onClick={() => editarNota(item, false)}>Cancelar</button>
+            </form> : <div className="wishlist-note-row">
+              {item.observacao ? <p className="wishlist-note">{item.observacao}</p> : <p className="wishlist-note is-empty">Sem anotação.</p>}
+              <button className="btn-ghost btn-compact" type="button" aria-label={`Editar anotação de ${item.titulo}`} onClick={() => editarNota(item, true)}>{item.observacao ? 'Editar nota' : 'Adicionar nota'}</button>
+            </div>}
+
             <div className="price-stats"><span>Menor atual<strong>{valor(item.menorPrecoAtual)}</strong>{origens.atual.length > 0 && <small className="price-origin" aria-label="Loja do menor atual" title={origens.atual.join(', ')}>{formatarOrigens(origens.atual)}</small>}</span><span>Menor histórico<strong>{valor(item.menorPrecoHistorico)}</strong>{origens.historico.length > 0 && <small className="price-origin" aria-label="Loja do menor histórico" title={origens.historico.join(', ')}>{formatarOrigens(origens.historico)}</small>}</span></div>
             <div className="store-prices">{item.precosAtuais?.length ? item.precosAtuais.map((preco) => {
               const desconto = calcularDesconto(preco);
@@ -277,26 +332,34 @@ export default function WishlistScreen() {
               return <div className={`store-price-row ${preco.disponivel ? '' : 'is-unavailable'}`} role="group" aria-label={`Cotação ${preco.canalNome}`} key={preco.canalId}>
                 <div className="store-price-main">
                   <b>{preco.canalNome}</b>
-                  <strong>{preco.disponivel ? valor(preco.precoAtual) : 'Indisponível'}</strong>
-                  {preco.precoCheio != null && <del>{valor(preco.precoCheio)}</del>}
-                  {preco.disponivel && desconto != null && <span className="discount-value">{Math.round(desconto)}% de desconto</span>}
+                  <span className="store-price-values">
+                    <strong>{preco.disponivel ? valor(preco.precoAtual) : 'Indisponível'}</strong>
+                    {preco.precoCheio != null && Number(preco.precoCheio) !== Number(preco.precoAtual) && <del>{valor(preco.precoCheio)}</del>}
+                    {preco.disponivel && desconto != null && <span className="discount-value">{Math.round(desconto)}% de desconto</span>}
+                  </span>
                 </div>
                 {sinalizacoes.length > 0 && <div className="deal-badges">
                   {sinalizacoes.map((sinalizacao) => <span className={`deal-badge deal-badge--${sinalizacao}`} key={sinalizacao}>{rotulosSinalizacao[sinalizacao]}</span>)}
                 </div>}
               </div>;
-            }) : <p>Nenhum preço informado.</p>}</div>
-            <form className="price-form" onSubmit={(e) => salvarPreco(e, item)}>
-              <input aria-label={`Loja de ${item.titulo}`} list="canais-preco" required placeholder="Loja, ex.: STEAM" value={cotacao.loja || ''} onChange={(e) => setPrecos({ ...precos, [item.id]: { ...cotacao, loja: e.target.value } })} />
-              <input aria-label={`Preço atual de ${item.titulo}`} required type="number" min="0" step="0.01" placeholder="Preço atual" value={cotacao.preco || ''} onChange={(e) => setPrecos({ ...precos, [item.id]: { ...cotacao, preco: e.target.value } })} />
-              <input aria-label={`Preço cheio de ${item.titulo}`} type="number" min="0" step="0.01" placeholder="Preço cheio" value={cotacao.precoCheio || ''} onChange={(e) => setPrecos({ ...precos, [item.id]: { ...cotacao, precoCheio: e.target.value } })} />
-              <label className="availability"><input aria-label={`Disponível em ${item.titulo}`} type="checkbox" checked={cotacao.disponivel ?? true} onChange={(e) => setPrecos({ ...precos, [item.id]: { ...cotacao, disponivel: e.target.checked } })} /> Disponível</label>
-              <button className="btn-primary" type="submit" aria-label={`Salvar preço de ${item.titulo}`}>Salvar preço</button>
-            </form>
-            <button className="btn-ghost btn-compact" type="button" onClick={() => setAbertos({ ...abertos, [item.id]: !abertos[item.id] })}>{abertos[item.id] ? 'Ocultar histórico' : `Ver histórico (${item.historicoPrecos?.length || 0})`}</button>
+            }) : <p className="store-prices-empty">Nenhum preço informado.</p>}</div>
+            <div className="wishlist-card-footer">
+              <span className="wishlist-footer-title">Registrar cotação</span>
+              <form className="price-form" onSubmit={(e) => salvarPreco(e, item)}>
+                <input aria-label={`Loja de ${item.titulo}`} list="canais-preco" required placeholder="Loja, ex.: STEAM" value={cotacao.loja || ''} onChange={(e) => setPrecos({ ...precos, [item.id]: { ...cotacao, loja: e.target.value } })} />
+                <input aria-label={`Preço atual de ${item.titulo}`} required type="number" min="0" step="0.01" placeholder="Preço atual" value={cotacao.preco || ''} onChange={(e) => setPrecos({ ...precos, [item.id]: { ...cotacao, preco: e.target.value } })} />
+                <input aria-label={`Preço cheio de ${item.titulo}`} type="number" min="0" step="0.01" placeholder="Preço cheio" value={cotacao.precoCheio || ''} onChange={(e) => setPrecos({ ...precos, [item.id]: { ...cotacao, precoCheio: e.target.value } })} />
+                <label className="availability"><input aria-label={`Disponível em ${item.titulo}`} type="checkbox" checked={cotacao.disponivel ?? true} onChange={(e) => setPrecos({ ...precos, [item.id]: { ...cotacao, disponivel: e.target.checked } })} /> Disponível</label>
+                <button className="btn-primary btn-compact" type="submit" aria-label={`Salvar preço de ${item.titulo}`}>Salvar preço</button>
+              </form>
+              <button className="btn-ghost btn-compact history-toggle" type="button" onClick={() => setAbertos({ ...abertos, [item.id]: !abertos[item.id] })}>{abertos[item.id] ? 'Ocultar histórico' : `Ver histórico (${item.historicoPrecos?.length || 0})`}</button>
+            </div>
             {abertos[item.id] && <PriceHistoryChart registros={item.historicoPrecos} tituloJogo={item.titulo} />}
           </article>;
         })}
+        {!carregando && itensFiltrados.length > itensVisiveis.length && <button type="button" className="btn-ghost wishlist-more" onClick={() => setLimite((atual) => atual + TAMANHO_PAGINA)}>
+          Mostrar mais ({itensFiltrados.length - itensVisiveis.length} restantes)
+        </button>}
       </section>
       <datalist id="canais-preco">{canais.map((canal) => <option key={canal.id} value={canal.nome} />)}</datalist>
     </section>
