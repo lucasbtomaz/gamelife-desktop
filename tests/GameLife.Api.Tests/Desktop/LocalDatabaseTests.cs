@@ -428,6 +428,41 @@ public sealed class LocalDatabaseTests : IDisposable
     }
 
     [Fact]
+    public async Task CriaContasEDispositivosEmBancoAntigoComBackupEContagensPreservadas()
+    {
+        var path = Path.Combine(_directory, "data", "plataformas.db");
+        await LocalDatabase.PrepararAsync(path, legacyMySqlConnectionString: null);
+        await using (var antigo = NewContext(path))
+        {
+            antigo.PossesJogos.Add(new PosseJogo { Jogo = new() { Titulo = "Jogo antigo" }, Canal = new() { Nome = "PSN" }, CompraDigital = true });
+            await antigo.SaveChangesAsync();
+            await antigo.Database.ExecuteSqlRawAsync("""
+                DROP TABLE "ContasLojas";
+                DROP TABLE "MeusDispositivos";
+                """);
+        }
+        var antes = await SqliteDatabaseSafety.CapturarAsync(path);
+
+        await LocalDatabase.PrepararAsync(path, legacyMySqlConnectionString: null);
+        await LocalDatabase.PrepararAsync(path, legacyMySqlConnectionString: null);
+
+        var depois = await SqliteDatabaseSafety.CapturarAsync(path);
+        SqliteDatabaseSafety.ValidarPreservacao(antes, depois);
+        Assert.All(antes.Contagens, item => Assert.Equal(item.Value, depois.Contagens[item.Key]));
+        Assert.Equal(0, depois.Contagens["ContasLojas"]);
+        Assert.Equal(0, depois.Contagens["MeusDispositivos"]);
+        var backup = Assert.Single(Directory.GetFiles(Path.Combine(_directory, "Backups"), "*.db"));
+        Assert.Equal(antes.Contagens, (await SqliteDatabaseSafety.CapturarAsync(backup)).Contagens);
+
+        await using var atualizado = NewContext(path);
+        atualizado.ContasLojas.Add(new ContaLoja { LojaCodigo = "steam", Apelido = "Pessoal" });
+        atualizado.MeusDispositivos.Add(new MeuDispositivo { DispositivoCodigo = "ps5" });
+        await atualizado.SaveChangesAsync();
+        atualizado.ContasLojas.Add(new ContaLoja { LojaCodigo = "steam", Apelido = "Pessoal" });
+        await Assert.ThrowsAsync<DbUpdateException>(() => atualizado.SaveChangesAsync());
+    }
+
+    [Fact]
     public async Task MesclaAcompanhamentoLegadoSemColunasDeInicioEAvaliacao()
     {
         var sourcePath = Path.Combine(_directory, "acompanhamento-sem-avaliacao.db");

@@ -196,6 +196,33 @@ namespace gamelife_api.Migrations
                     b.ToTable("Conquistas");
                 });
 
+            modelBuilder.Entity("gamelife_api.Models.ContaLoja", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    b.Property<string>("Apelido")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("varchar(60)");
+
+                    b.Property<DateTime>("CriadaEm")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("LojaCodigo")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("varchar(40)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LojaCodigo", "Apelido")
+                        .IsUnique();
+
+                    b.ToTable("ContasLojas");
+                });
+
             modelBuilder.Entity("gamelife_api.Models.ItemListaDesejos", b =>
                 {
                     b.Property<int>("Id")
@@ -242,6 +269,28 @@ namespace gamelife_api.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Jogos");
+                });
+
+            modelBuilder.Entity("gamelife_api.Models.MeuDispositivo", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("AdicionadoEm")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("DispositivoCodigo")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("varchar(40)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DispositivoCodigo")
+                        .IsUnique();
+
+                    b.ToTable("MeusDispositivos");
                 });
 
             modelBuilder.Entity("gamelife_api.Models.MinhaAssinatura", b =>

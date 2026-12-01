@@ -19,6 +19,7 @@ public static class GameLifeApplication
         builder.Services.AddScoped<BibliotecaService>();
         builder.Services.AddScoped<DashboardService>();
         builder.Services.AddScoped<PerfilService>();
+        builder.Services.AddScoped<ConversaoPlataformasService>();
         builder.Services.AddEndpointsApiExplorer();
         builder.Services.AddCors(options =>
         {

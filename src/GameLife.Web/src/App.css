@@ -3070,3 +3070,23 @@ input::placeholder, select:invalid {
   .library-compact-list .library-shared-subscriptions { grid-row: 3; }
   .library-compact-list .library-game-actions { grid-column: 2; }
 }
+
+.platforms-config h3 { margin: 22px 0 6px; font-size: 1rem; }
+.platforms-hint { color: var(--muted); font-size: .85rem; margin: 4px 0 10px; }
+.platforms-devices { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+.platforms-group { margin: 0; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; }
+.platforms-group legend { padding: 0 6px; font-weight: 800; font-size: .8rem; }
+.platforms-group .setting-toggle { margin: 6px 0; }
+.platforms-account-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px 12px; align-items: end; }
+.platforms-account-form span { display: grid; gap: 4px; min-width: 0; }
+.platforms-account-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 10px; }
+.platforms-accounts { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-top: 12px; }
+.platforms-account-group { padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; }
+.platforms-account-group ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; }
+.platforms-account-group li { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+.platforms-preview-wrap { overflow-x: auto; margin-top: 12px; }
+.platforms-preview { width: 100%; border-collapse: collapse; font-size: .82rem; }
+.platforms-preview th, .platforms-preview td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.platforms-preview tr.needs-decision td { background: rgba(250, 204, 21, .06); }
+.decision-badge { color: #fde68a; font-weight: 700; }
+@media (max-width: 720px) { .platforms-account-form { grid-template-columns: 1fr; } }

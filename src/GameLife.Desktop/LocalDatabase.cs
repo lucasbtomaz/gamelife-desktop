@@ -123,6 +123,10 @@ public static class LocalDatabase
             var alertaSilenciadoExists = await ColunaExisteAsync(local, "ItensListaDesejos", "AlertaBibliotecaSilenciado", cancellationToken);
             var iniciadoEmExists = await ColunaExisteAsync(local, "AcompanhamentosJogos", "IniciadoEm", cancellationToken);
             var avaliacaoExists = await ColunaExisteAsync(local, "AcompanhamentosJogos", "Avaliacao", cancellationToken);
+            var contasLojasExists = await TabelaExisteAsync(local, "ContasLojas", cancellationToken) &&
+                                    await IndiceExisteAsync(local, "IX_ContasLojas_LojaCodigo_Apelido", cancellationToken);
+            var meusDispositivosExists = await TabelaExisteAsync(local, "MeusDispositivos", cancellationToken) &&
+                                         await IndiceExisteAsync(local, "IX_MeusDispositivos_DispositivoCodigo", cancellationToken);
             var uniqueOwnershipIndexExists = await IndiceExisteAsync(
                 local, "IX_PossesJogos_JogoId_CanalId", cancellationToken);
             var uniqueSubscriptionIndexExists = await IndiceExisteAsync(
@@ -139,6 +143,8 @@ public static class LocalDatabase
                                      !alertaSilenciadoExists ||
                                      !iniciadoEmExists ||
                                      !avaliacaoExists ||
+                                     !contasLojasExists ||
+                                     !meusDispositivosExists ||
                                      !uniqueOwnershipIndexExists ||
                                      !uniqueSubscriptionIndexExists;
 
@@ -344,6 +350,19 @@ public static class LocalDatabase
                 CONSTRAINT "FK_AssinaturasJogos_Jogos_JogoId" FOREIGN KEY ("JogoId") REFERENCES "Jogos" ("Id") ON DELETE CASCADE
             );
             CREATE UNIQUE INDEX IF NOT EXISTS "IX_AssinaturasJogos_JogoId_Servico" ON "AssinaturasJogos" ("JogoId", "Servico");
+            CREATE TABLE IF NOT EXISTS "ContasLojas" (
+                "Id" INTEGER NOT NULL CONSTRAINT "PK_ContasLojas" PRIMARY KEY AUTOINCREMENT,
+                "LojaCodigo" TEXT NOT NULL,
+                "Apelido" TEXT NOT NULL,
+                "CriadaEm" TEXT NOT NULL
+            );
+            CREATE UNIQUE INDEX IF NOT EXISTS "IX_ContasLojas_LojaCodigo_Apelido" ON "ContasLojas" ("LojaCodigo", "Apelido");
+            CREATE TABLE IF NOT EXISTS "MeusDispositivos" (
+                "Id" INTEGER NOT NULL CONSTRAINT "PK_MeusDispositivos" PRIMARY KEY AUTOINCREMENT,
+                "DispositivoCodigo" TEXT NOT NULL,
+                "AdicionadoEm" TEXT NOT NULL
+            );
+            CREATE UNIQUE INDEX IF NOT EXISTS "IX_MeusDispositivos_DispositivoCodigo" ON "MeusDispositivos" ("DispositivoCodigo");
             """;
 
         await using var transaction = await contexto.Database.BeginTransactionAsync(cancellationToken);

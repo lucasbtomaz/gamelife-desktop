@@ -24,10 +24,14 @@ namespace gamelife_api.Context
         public DbSet<AssinaturaJogo> AssinaturasJogos { get; set; }
 
         public DbSet<MinhaAssinatura> MinhasAssinaturas { get; set; }
+        public DbSet<ContaLoja> ContasLojas { get; set; }
+        public DbSet<MeuDispositivo> MeusDispositivos { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             modelBuilder.Entity<MinhaAssinatura>().HasIndex(item => item.Servico).IsUnique();
+            modelBuilder.Entity<ContaLoja>().HasIndex(item => new { item.LojaCodigo, item.Apelido }).IsUnique();
+            modelBuilder.Entity<MeuDispositivo>().HasIndex(item => item.DispositivoCodigo).IsUnique();
 
             modelBuilder.Entity<ColecaoJogo>()
                 .HasKey(item => new { item.ColecaoId, item.JogoId });
