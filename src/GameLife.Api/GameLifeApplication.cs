@@ -1,4 +1,5 @@
 using gamelife_api.Context;
+using gamelife_api.Importacao.Zerados;
 using gamelife_api.Integracoes.Steam;
 using gamelife_api.Services;
 using gamelife_api.Services.Seguranca;
@@ -32,6 +33,9 @@ public static class GameLifeApplication
         builder.Services.AddScoped<ContasSteamService>();
         builder.Services.AddSingleton<TravaSincronizacaoSteam>();
         builder.Services.AddScoped<SincronizacaoSteamService>();
+        builder.Services.TryAddSingleton(TimeProvider.System);
+        builder.Services.AddSingleton<TravaImportacaoZerados>();
+        builder.Services.AddScoped<ImportacaoZeradosService>();
         // As URLs da Steam carregam a chave na query string: nada de logar requisições HTTP.
         builder.Logging.AddFilter("System.Net.Http.HttpClient", LogLevel.Warning);
         builder.Services.AddEndpointsApiExplorer();

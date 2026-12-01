@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import DecisaoVinculo from './DecisaoVinculo.jsx';
 import {
   cadastrarContaSteam,
   criarJogoDaPendenciaSteam,
@@ -55,28 +56,20 @@ function Pendencia({ pendencia, jogos, onResolvida }) {
     }
   };
 
-  return <li className="steam-pendencia" aria-label={pendencia.nomeSteam}>
-    <div>
-      <strong>{pendencia.nomeSteam}</strong>
-      <small>{pendencia.origem === 'ListaDesejos' ? 'Lista de desejos' : 'Biblioteca'} · AppID {pendencia.appId}</small>
-    </div>
-    <label>
-      Mesmo jogo que
-      <select value={jogoId} disabled={ocupado} onChange={(evento) => setJogoId(evento.target.value)}>
-        <option value="">Escolha uma ficha</option>
-        {jogos.map((jogo) => <option key={jogo.id} value={jogo.id}>{jogo.titulo}</option>)}
-      </select>
-    </label>
-    <div className="steam-pendencia-acoes">
-      <button type="button" className="btn-primary btn-compact" disabled={ocupado || !jogoId}
-        onClick={() => executar(() => vincularPendenciaSteam(pendencia.id, Number(jogoId)))}>Vincular</button>
-      <button type="button" className="btn-ghost btn-compact" disabled={ocupado}
-        onClick={() => executar(() => criarJogoDaPendenciaSteam(pendencia.id))}>Criar ficha nova</button>
-      <button type="button" className="btn-ghost btn-compact" disabled={ocupado}
-        onClick={() => executar(() => ignorarPendenciaSteam(pendencia.id))}>Ignorar</button>
-    </div>
-    {erro && <p role="alert">{erro}</p>}
-  </li>;
+  return <DecisaoVinculo
+    titulo={pendencia.nomeSteam}
+    detalhe={`${pendencia.origem === 'ListaDesejos' ? 'Lista de desejos' : 'Biblioteca'} · AppID ${pendencia.appId}`}
+    jogos={jogos}
+    jogoId={jogoId}
+    onJogoChange={setJogoId}
+    desabilitado={ocupado}
+    erro={erro}
+    acoes={[
+      { rotulo: 'Vincular', primaria: true, desabilitada: !jogoId,
+        onClick: () => executar(() => vincularPendenciaSteam(pendencia.id, Number(jogoId))) },
+      { rotulo: 'Criar ficha nova', onClick: () => executar(() => criarJogoDaPendenciaSteam(pendencia.id)) },
+      { rotulo: 'Ignorar', onClick: () => executar(() => ignorarPendenciaSteam(pendencia.id)) }
+    ]} />;
 }
 
 export default function SteamIntegracao() {

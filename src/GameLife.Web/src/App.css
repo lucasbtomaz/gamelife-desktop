@@ -3359,3 +3359,31 @@ input::placeholder, select:invalid {
 .steam-detalhe th, .steam-detalhe td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
 .steam-detalhe thead th { color: var(--muted); font-weight: 600; }
 .steam-detalhe tbody th small { color: var(--muted); font-weight: 400; }
+
+/* Importação de jogos zerados (CSV) */
+.importacao-zerados .file-input { flex: 1 1 260px; min-inline-size: 0; }
+.importacao-mapeamento { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: .6rem .9rem; }
+.importacao-mapeamento label { display: flex; flex-direction: column; gap: .3rem; margin: 0; font-size: 12px; color: var(--muted); }
+.importacao-mapeamento select { min-inline-size: 0; }
+.importacao-contagem { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; font-size: 13px; }
+.importacao-contagem strong { color: var(--cyan); }
+.importacao-zerados .feedback ul { margin: 0; padding-left: 1.1rem; }
+.importacao-decisao-info { flex-basis: 100%; display: grid; gap: .4rem; font-size: 13px; }
+.importacao-decisao-info p { margin: 0; color: var(--muted); }
+.importacao-decisao-info .importacao-alerta { color: var(--amber); }
+.importacao-diferencas span { display: block; color: var(--muted); font-size: 12px; }
+.importacao-diferencas ul { margin: .15rem 0 0; padding-left: 1.1rem; }
+.steam-pendencia .importacao-substituir { flex-direction: row; align-items: center; gap: .5rem; font-size: 13px; color: var(--ink); }
+.importacao-tabela-wrap { max-block-size: 420px; overflow: auto; border: 1px solid var(--line); border-radius: 12px; }
+.importacao-tabela { inline-size: 100%; border-collapse: collapse; font-size: 13px; }
+.importacao-tabela th, .importacao-tabela td { text-align: left; vertical-align: top; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+.importacao-tabela thead th { position: sticky; inset-block-start: 0; background: var(--bg-surface); color: var(--muted); font-weight: 600; }
+.importacao-tabela td small { display: block; color: var(--muted); font-size: 12px; }
+.importacao-situacao { font-weight: 600; }
+.importacao-situacao-Novo { color: var(--emerald); }
+.importacao-situacao-Correspondencia { color: var(--amber); }
+.importacao-situacao-Invalido { color: var(--rose); }
+.importacao-situacao-JaRegistrado, .importacao-situacao-Repetido { color: var(--muted); }
+.importacao-linha-Invalido td:not(:last-child), .importacao-linha-JaRegistrado td:not(:last-child),
+.importacao-linha-Repetido td:not(:last-child) { opacity: .6; }
+.importacao-invalidas { margin: .4rem 0 0; padding-left: 1.1rem; font-size: 13px; }

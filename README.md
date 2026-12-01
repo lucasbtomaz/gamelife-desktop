@@ -15,6 +15,10 @@ Quando encontra uma instalação antiga sem SQLite, o desktop copia uma única v
 
 O Microsoft Edge WebView2 Runtime deve estar instalado. Ele já acompanha normalmente o Windows 10/11 e é usado apenas para renderizar a interface dentro da janela do GameLife.
 
+## Importar jogos zerados de uma planilha
+
+Em Configurações → Importar jogos zerados, escolha um CSV exportado da planilha, confira as colunas e a prévia e só então importe. O formato esperado e as regras de união estão em `docs/superpowers/specs/2026-12-01-importacao-zerados-csv-design.md`.
+
 ## Backup
 
 Feche o GameLife e copie `data\gamelife.db` para uma pasta segura. Para restaurar, recoloque a cópia na pasta `data` com o nome `gamelife.db`.
