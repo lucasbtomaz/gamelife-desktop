@@ -10,6 +10,12 @@ import {
 } from '../api/plataformas.js';
 
 const apelidosPadrao = ['Pessoal', 'Secundária'];
+const lista = (valor) => (Array.isArray(valor) ? valor : []);
+const normalizarCatalogo = (dados) => ({
+  ecossistemas: lista(dados?.ecossistemas),
+  lojas: lista(dados?.lojas),
+  dispositivos: lista(dados?.dispositivos)
+});
 const rotulosUso = {
   PosseDigital: 'Jogos digitais',
   MidiaFisica: 'Mídia física',
@@ -30,9 +36,9 @@ export default function PlataformasConfig() {
   useEffect(() => {
     Promise.all([obterCatalogoPlataformas(), listarMeusDispositivos(), listarContas()])
       .then(([dadosCatalogo, dadosMeus, dadosContas]) => {
-        setCatalogo(dadosCatalogo);
-        setMeus(dadosMeus);
-        setContas(dadosContas);
+        setCatalogo(normalizarCatalogo(dadosCatalogo));
+        setMeus(lista(dadosMeus));
+        setContas(lista(dadosContas));
       })
       .catch((erro) => setMensagem({ tipo: 'erro', texto: erro.message }));
   }, []);
@@ -45,7 +51,7 @@ export default function PlataformasConfig() {
   const alternarDispositivo = async (codigo, possuo) => {
     setMensagem(null);
     try {
-      setMeus(await marcarDispositivo(codigo, possuo));
+      setMeus(lista(await marcarDispositivo(codigo, possuo)));
     } catch (erro) {
       setMensagem({ tipo: 'erro', texto: erro.message });
     }
@@ -88,7 +94,7 @@ export default function PlataformasConfig() {
     setMensagem(null);
     setOcupado(true);
     try {
-      setPrevia(await gerarPreviaConversao());
+      setPrevia(lista(await gerarPreviaConversao()).map((canal) => ({ ...canal, destinos: lista(canal.destinos) })));
     } catch (erro) {
       setMensagem({ tipo: 'erro', texto: erro.message });
     } finally {
@@ -101,7 +107,7 @@ export default function PlataformasConfig() {
     if (destino.lojaCodigo) partes.push(nomeLoja(destino.lojaCodigo));
     if (destino.contaId) partes.push(`conta ${apelidoConta(destino.contaId) ?? destino.contaId}`);
     if (destino.dispositivoCodigo) partes.push(nomeDispositivo(destino.dispositivoCodigo));
-    if (destino.decisaoNecessaria && destino.opcoesDispositivo.length > 0) {
+    if (destino.decisaoNecessaria && lista(destino.opcoesDispositivo).length > 0) {
       partes.push(`opções: ${destino.opcoesDispositivo.map(nomeDispositivo).join(', ')}`);
     }
     return partes.join(' · ') || '—';

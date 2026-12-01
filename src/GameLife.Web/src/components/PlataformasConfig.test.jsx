@@ -119,3 +119,12 @@ test('gera a prévia da conversão sem alterar dados e destaca as decisões', as
   expect(within(linhaPs4).getByText('Pronto')).toBeInTheDocument();
   expect(fetch.mock.calls.filter(([, opcoes]) => opcoes?.method && opcoes.method !== 'GET')).toHaveLength(0);
 });
+
+test('não quebra a tela de Configurações quando a API devolve dados fora do formato', async () => {
+  global.fetch = vi.fn(() => Promise.resolve({ ok: true, status: 200, json: async () => ({}) }));
+
+  render(<PlataformasConfig />);
+
+  expect(await screen.findByRole('heading', { name: 'Meus dispositivos' })).toBeInTheDocument();
+  expect(screen.getByText('Nenhuma conta cadastrada.')).toBeInTheDocument();
+});
