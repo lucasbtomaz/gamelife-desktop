@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-const css = readFileSync(resolve(__dirname, 'App.css'), 'utf8');
+// No checkout do Windows o Git pode gravar CRLF; o teste compara sempre com LF.
+const css = readFileSync(resolve(__dirname, 'App.css'), 'utf8').replace(/\r\n/g, '\n');
 
 const regra = (seletor) => {
   const inicio = css.indexOf(`\n${seletor} {`);
