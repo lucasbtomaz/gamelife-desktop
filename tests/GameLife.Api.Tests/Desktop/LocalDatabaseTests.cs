@@ -1,5 +1,6 @@
 using gamelife_api.Context;
 using gamelife_api.Models;
+using gamelife_api.Persistence;
 using GameLife.Desktop;
 using Microsoft.EntityFrameworkCore;
 
@@ -379,6 +380,115 @@ public sealed class LocalDatabaseTests : IDisposable
         Assert.Equal(20, recovered.ConquistasObtidas);
         Assert.NotNull(recovered.PosseJogoId);
     }
+
+    [Fact]
+    public async Task AdicionaInicioEAvaliacaoAoAcompanhamentoComBackupEContagensPreservadas()
+    {
+        var path = Path.Combine(_directory, "data", "progresso.db");
+        await LocalDatabase.PrepararAsync(path, legacyMySqlConnectionString: null);
+        await using (var antigo = NewContext(path))
+        {
+            var canal = new Canal { Nome = "STEAM", PermitePosse = true };
+            var jogo = new Jogo { Titulo = "Jogo com progresso antigo" };
+            antigo.AcompanhamentosJogos.Add(new AcompanhamentoJogo
+            {
+                Jogo = jogo,
+                Canal = canal,
+                PosseJogo = new PosseJogo { Jogo = jogo, Canal = canal, CompraDigital = true },
+                Status = StatusAcompanhamentoJogo.Dropado,
+                DataStatus = new DateTime(2025, 8, 3),
+                TempoEmHoras = 7.5m
+            });
+            await antigo.SaveChangesAsync();
+            await RemoverInicioEAvaliacaoAsync(antigo);
+        }
+        var antes = await SqliteDatabaseSafety.CapturarAsync(path);
+
+        await LocalDatabase.PrepararAsync(path, legacyMySqlConnectionString: null);
+        await LocalDatabase.PrepararAsync(path, legacyMySqlConnectionString: null);
+
+        var depois = await SqliteDatabaseSafety.CapturarAsync(path);
+        Assert.Equal(antes.Contagens, depois.Contagens);
+        var backup = Assert.Single(Directory.GetFiles(Path.Combine(_directory, "Backups"), "*.db"));
+        Assert.Equal(antes.Contagens, (await SqliteDatabaseSafety.CapturarAsync(backup)).Contagens);
+
+        await using var atualizado = NewContext(path);
+        var preservado = await atualizado.AcompanhamentosJogos.SingleAsync();
+        Assert.Equal(StatusAcompanhamentoJogo.Dropado, preservado.Status);
+        Assert.Equal(new DateTime(2025, 8, 3), preservado.DataStatus);
+        Assert.Equal(7.5m, preservado.TempoEmHoras);
+        Assert.Null(preservado.IniciadoEm);
+        Assert.Null(preservado.Avaliacao);
+
+        preservado.Status = StatusAcompanhamentoJogo.Completo100;
+        preservado.IniciadoEm = new DateTime(2025, 7, 1);
+        preservado.Avaliacao = 9;
+        await atualizado.SaveChangesAsync();
+        Assert.Equal(9, (await atualizado.AcompanhamentosJogos.AsNoTracking().SingleAsync()).Avaliacao);
+    }
+
+    [Fact]
+    public async Task MesclaAcompanhamentoLegadoSemColunasDeInicioEAvaliacao()
+    {
+        var sourcePath = Path.Combine(_directory, "acompanhamento-sem-avaliacao.db");
+        var destinationPath = Path.Combine(_directory, "acompanhamento-com-avaliacao.db");
+        await using var source = NewContext(sourcePath);
+        await using var destination = NewContext(destinationPath);
+        await source.Database.EnsureCreatedAsync();
+        await destination.Database.EnsureCreatedAsync();
+        var canal = new Canal { Nome = "PSN", PermitePosse = true };
+        var jogo = new Jogo { Titulo = "Jogo legado sem nota" };
+        source.AcompanhamentosJogos.Add(new AcompanhamentoJogo
+        {
+            Jogo = jogo,
+            Canal = canal,
+            PosseJogo = new PosseJogo { Jogo = jogo, Canal = canal },
+            Status = StatusAcompanhamentoJogo.Zerado,
+            TempoEmHoras = 20m
+        });
+        await source.SaveChangesAsync();
+        await RemoverInicioEAvaliacaoAsync(source);
+
+        await LegacyDatabaseMigration.MesclarAsync(source, destination);
+
+        var recuperado = await destination.AcompanhamentosJogos.SingleAsync();
+        Assert.Equal(StatusAcompanhamentoJogo.Zerado, recuperado.Status);
+        Assert.Equal(20m, recuperado.TempoEmHoras);
+        Assert.Null(recuperado.Avaliacao);
+    }
+
+    [Fact]
+    public async Task MesclaInicioEAvaliacaoDoBancoLegado()
+    {
+        var sourcePath = Path.Combine(_directory, "acompanhamento-avaliado.db");
+        var destinationPath = Path.Combine(_directory, "acompanhamento-destino.db");
+        await using var source = NewContext(sourcePath);
+        await using var destination = NewContext(destinationPath);
+        await source.Database.EnsureCreatedAsync();
+        await destination.Database.EnsureCreatedAsync();
+        source.AcompanhamentosJogos.Add(new AcompanhamentoJogo
+        {
+            Jogo = new Jogo { Titulo = "Jogo legado avaliado" },
+            Canal = new Canal { Nome = "XBOX", PermitePosse = true },
+            Status = StatusAcompanhamentoJogo.Pausado,
+            IniciadoEm = new DateTime(2024, 12, 25),
+            Avaliacao = 7
+        });
+        await source.SaveChangesAsync();
+
+        await LegacyDatabaseMigration.MesclarAsync(source, destination);
+
+        var recuperado = await destination.AcompanhamentosJogos.SingleAsync();
+        Assert.Equal(StatusAcompanhamentoJogo.Pausado, recuperado.Status);
+        Assert.Equal(new DateTime(2024, 12, 25), recuperado.IniciadoEm);
+        Assert.Equal(7, recuperado.Avaliacao);
+    }
+
+    private static Task RemoverInicioEAvaliacaoAsync(GameLifeDbContext contexto) =>
+        contexto.Database.ExecuteSqlRawAsync("""
+            ALTER TABLE "AcompanhamentosJogos" DROP COLUMN "IniciadoEm";
+            ALTER TABLE "AcompanhamentosJogos" DROP COLUMN "Avaliacao";
+            """);
 
     [Fact]
     public async Task MesclaBancoLegadoSemTabelaDeAcompanhamentos()

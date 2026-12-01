@@ -8,11 +8,34 @@ namespace gamelife_api.Tests.Models;
 public sealed class AcompanhamentoJogoTests
 {
     [Fact]
-    public void OfereceOsTresStatusDeAcompanhamento()
+    public void OfereceOsSeisEstadosDeProgresso()
     {
         Assert.Equal(
-            ["NaoTerminado", "Zerado", "Dropado"],
+            ["NaoTerminado", "Zerado", "Dropado", "Pausado", "Completo100", "NaoIniciado"],
             Enum.GetNames<StatusAcompanhamentoJogo>());
+    }
+
+    [Fact]
+    public void PreservaOsValoresGravadosNoBancoParaOsEstadosOriginais()
+    {
+        // O SQLite guarda o status como inteiro; reordenar o enum mudaria o significado dos dados existentes.
+        Assert.Equal(0, (int)StatusAcompanhamentoJogo.NaoTerminado);
+        Assert.Equal(1, (int)StatusAcompanhamentoJogo.Zerado);
+        Assert.Equal(2, (int)StatusAcompanhamentoJogo.Dropado);
+        Assert.Equal(3, (int)StatusAcompanhamentoJogo.Pausado);
+        Assert.Equal(4, (int)StatusAcompanhamentoJogo.Completo100);
+        Assert.Equal(5, (int)StatusAcompanhamentoJogo.NaoIniciado);
+    }
+
+    [Fact]
+    public void RejeitaAvaliacaoForaDaEscalaDeUmADez()
+    {
+        var acompanhamento = new AcompanhamentoJogo { JogoId = 1, CanalId = 1, Avaliacao = 11 };
+        var resultados = new List<ValidationResult>();
+
+        Validator.TryValidateObject(acompanhamento, new ValidationContext(acompanhamento), resultados, true);
+
+        Assert.Single(resultados);
     }
 
     [Fact]

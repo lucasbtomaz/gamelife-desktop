@@ -50,25 +50,54 @@ public sealed class AcompanhamentosJogosController : ControllerBase
             .Distinct()
             .ToList();
         var zerados = 0;
+        var completos100 = 0;
         var dropados = 0;
         var naoTerminados = 0;
+        var pausados = 0;
+        var naoIniciados = 0;
         foreach (var jogoId in jogos)
         {
+            // Um jogo multiplataforma conta uma única vez, pelo estado mais avançado entre as plataformas.
             if (!statusPorJogo.TryGetValue(jogoId, out var status) || status.Count == 0)
+            {
                 naoTerminados++;
-            else if (status.Contains(StatusAcompanhamentoJogo.Zerado))
-                zerados++;
-            else if (status.Contains(StatusAcompanhamentoJogo.Dropado))
-                dropados++;
-            else
-                naoTerminados++;
+                continue;
+            }
+
+            switch (ProgressoJogo.EstadoPredominante(status))
+            {
+                case StatusAcompanhamentoJogo.Completo100:
+                    zerados++;
+                    completos100++;
+                    break;
+                case StatusAcompanhamentoJogo.Zerado:
+                    zerados++;
+                    break;
+                case StatusAcompanhamentoJogo.Dropado:
+                    dropados++;
+                    break;
+                case StatusAcompanhamentoJogo.Pausado:
+                    naoTerminados++;
+                    pausados++;
+                    break;
+                case StatusAcompanhamentoJogo.NaoIniciado:
+                    naoTerminados++;
+                    naoIniciados++;
+                    break;
+                default:
+                    naoTerminados++;
+                    break;
+            }
         }
 
         return Ok(new ResumoAcompanhamentosResponse(
             jogos.Count,
             zerados,
             dropados,
-            naoTerminados));
+            naoTerminados,
+            pausados,
+            completos100,
+            naoIniciados));
     }
 
     [HttpPost]
@@ -162,6 +191,9 @@ public sealed class AcompanhamentosJogosController : ControllerBase
             return BadRequest(new ProblemDetails { Detail = "Informe as conquistas possíveis." });
         if (request.ConquistasObtidas > request.ConquistasPossiveis)
             return BadRequest(new ProblemDetails { Detail = "Conquistas obtidas não podem superar as possíveis." });
+        var erroProgresso = ProgressoJogo.ValidarInicioEAvaliacao(request.IniciadoEm, request.DataStatus, request.Avaliacao);
+        if (erroProgresso is not null)
+            return BadRequest(new ProblemDetails { Detail = erroProgresso });
         return null;
     }
 
@@ -207,6 +239,8 @@ public sealed class AcompanhamentosJogosController : ControllerBase
         acompanhamento.TempoEmHoras = request.TempoEmHoras;
         acompanhamento.ConquistasPossiveis = request.ConquistasPossiveis;
         acompanhamento.ConquistasObtidas = request.ConquistasObtidas;
+        acompanhamento.IniciadoEm = request.IniciadoEm;
+        acompanhamento.Avaliacao = request.Avaliacao;
 
         var posse = jogo.Id == 0 || canal.Id == 0
             ? null
@@ -222,11 +256,13 @@ public sealed class AcompanhamentosJogosController : ControllerBase
 
     private static AcompanhamentoJogoResponse Responder(AcompanhamentoJogo item) => new(
         item.Id, item.JogoId, item.Jogo.Titulo, item.CanalId, item.Canal.Nome, item.Status.ToString(), item.DataStatus,
-        item.TempoEmHoras, item.ConquistasPossiveis, item.ConquistasObtidas, CalcularPercentual(item), item.PosseJogoId.HasValue || item.PosseJogo is not null);
+        item.TempoEmHoras, item.ConquistasPossiveis, item.ConquistasObtidas, CalcularPercentual(item), item.PosseJogoId.HasValue || item.PosseJogo is not null,
+        item.IniciadoEm, item.Avaliacao);
 
     private static AcompanhamentoJogoResponse Projetar(AcompanhamentoJogo item, bool estaNaBiblioteca) => new(
         item.Id, item.JogoId, item.Jogo.Titulo, item.CanalId, item.Canal.Nome, item.Status.ToString(), item.DataStatus,
-        item.TempoEmHoras, item.ConquistasPossiveis, item.ConquistasObtidas, CalcularPercentual(item), estaNaBiblioteca);
+        item.TempoEmHoras, item.ConquistasPossiveis, item.ConquistasObtidas, CalcularPercentual(item), estaNaBiblioteca,
+        item.IniciadoEm, item.Avaliacao);
 
     private static decimal CalcularPercentual(AcompanhamentoJogo item) => item.ConquistasPossiveis > 0
         ? Math.Round((item.ConquistasObtidas ?? 0) * 100m / item.ConquistasPossiveis.Value, 0, MidpointRounding.AwayFromZero)

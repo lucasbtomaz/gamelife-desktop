@@ -10,7 +10,9 @@ public sealed record SalvarAcompanhamentoJogoRequest(
     [Range(typeof(decimal), "0", "79228162514264337593543950335")] decimal? TempoEmHoras,
     [Range(0, int.MaxValue)] int? ConquistasPossiveis,
     [Range(0, int.MaxValue)] int? ConquistasObtidas,
-    bool AdicionarBiblioteca);
+    bool AdicionarBiblioteca,
+    DateTime? IniciadoEm = null,
+    int? Avaliacao = null);
 
 public sealed record AcompanhamentoJogoResponse(
     int Id,
@@ -24,10 +26,15 @@ public sealed record AcompanhamentoJogoResponse(
     int? ConquistasPossiveis,
     int? ConquistasObtidas,
     decimal PercentualConquistas,
-    bool EstaNaBiblioteca);
+    bool EstaNaBiblioteca,
+    DateTime? IniciadoEm = null,
+    int? Avaliacao = null);
 
 public sealed record ResumoAcompanhamentosResponse(
     int Total,
     int Zerados,
     int Dropados,
-    int NaoTerminados);
+    int NaoTerminados,
+    int Pausados = 0,
+    int Completos100 = 0,
+    int NaoIniciados = 0);

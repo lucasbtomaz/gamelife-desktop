@@ -22,7 +22,9 @@ public sealed record SalvarAcompanhamentoBibliotecaRequest(
     DateTime? DataStatus,
     [Range(typeof(decimal), "0", "79228162514264337593543950335")] decimal? TempoEmHoras,
     [Range(0, int.MaxValue)] int? ConquistasPossiveis,
-    [Range(0, int.MaxValue)] int? ConquistasObtidas);
+    [Range(0, int.MaxValue)] int? ConquistasObtidas,
+    DateTime? IniciadoEm = null,
+    int? Avaliacao = null);
 
 public sealed record JogoBibliotecaResponse(
     int JogoId,
@@ -49,7 +51,9 @@ public sealed record AcompanhamentoBibliotecaResponse(
     DateTime? DataStatus,
     decimal? TempoEmHoras,
     int? ConquistasPossiveis,
-    int? ConquistasObtidas);
+    int? ConquistasObtidas,
+    DateTime? IniciadoEm = null,
+    int? Avaliacao = null);
 
 public sealed record ItemBibliotecaPlataformaProjection(
     int PosseId,
@@ -68,4 +72,6 @@ public sealed record ItemBibliotecaPlataformaProjection(
     DateTime? DataStatus,
     decimal? TempoEmHoras,
     int? ConquistasPossiveis,
-    int? ConquistasObtidas);
+    int? ConquistasObtidas,
+    DateTime? IniciadoEm = null,
+    int? Avaliacao = null);

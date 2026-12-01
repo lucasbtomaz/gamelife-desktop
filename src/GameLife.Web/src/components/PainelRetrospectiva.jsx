@@ -1,6 +1,7 @@
 import { useEffect, useState, useMemo, useRef } from 'react';
 import html2canvas from 'html2canvas';
 import { listGameTrackings } from '../api/gameTracking.js';
+import { ehConcluido, rotuloStatus } from '../utils/progresso.js';
 
 const Icon = ({ children, size = 18 }) => (
   <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -85,8 +86,8 @@ export default function PainelRetrospectiva() {
     const tempoTotalDias = Number((tempoTotalHoras / 24).toFixed(1));
     const totalConquistas = itensParaUso.reduce((acc, curr) => acc + (Number(curr.conquistasObtidas) || 0), 0);
 
-    const zerados = itensParaUso.filter(item => item.status === 'Zerado');
-    const jogando = itensParaUso.filter(item => item.status !== 'Zerado');
+    const zerados = itensParaUso.filter(item => ehConcluido(item.status));
+    const jogando = itensParaUso.filter(item => !ehConcluido(item.status));
 
     // Jogos ordenados por tempo (Top games)
     const maisJogados = [...itensParaUso].sort((a, b) => (Number(b.tempoEmHoras) || 0) - (Number(a.tempoEmHoras) || 0));
@@ -200,8 +201,8 @@ Acompanhado via GameLife Desktop 🕹️`;
   };
 
   const listaFiltrada = estatisticas.itensParaUso.filter(item => {
-    if (filtroLista === 'zerados') return item.status === 'Zerado';
-    if (filtroLista === 'jogando') return item.status !== 'Zerado';
+    if (filtroLista === 'zerados') return ehConcluido(item.status);
+    if (filtroLista === 'jogando') return !ehConcluido(item.status);
     return true;
   });
 
@@ -377,7 +378,7 @@ Acompanhado via GameLife Desktop 🕹️`;
                   <div className="card-top">
                     <span className="platform-tag">{item.plataforma}</span>
                     <span className={`status-badge status-${item.status || 'NaoTerminado'}`}>
-                      {item.status === 'Zerado' ? 'Zerado' : 'Jogando'}
+                      {!item.status || item.status === 'NaoTerminado' ? 'Jogando' : rotuloStatus(item.status)}
                     </span>
                   </div>
                   <h3>{item.titulo}</h3>
@@ -426,7 +427,7 @@ Acompanhado via GameLife Desktop 🕹️`;
               <h2>🏁 Último Jogo do Ano</h2>
               <div className="wrapped-game-highlight">
                 <strong>{estatisticas.ultimoJogo?.titulo || 'Último Jogo'}</strong>
-                <p>Status: {estatisticas.ultimoJogo?.status === 'Zerado' ? 'Zerado com glória' : 'Em andamento'}</p>
+                <p>Status: {ehConcluido(estatisticas.ultimoJogo?.status) ? 'Zerado com glória' : 'Em andamento'}</p>
               </div>
             </div>
           </div>

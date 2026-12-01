@@ -121,6 +121,8 @@ public static class LocalDatabase
             var minhasAssinaturasExists = await TabelaExisteAsync(local, "MinhasAssinaturas", cancellationToken);
             var minhasAssinaturasIndexExists = await IndiceExisteAsync(local, "IX_MinhasAssinaturas_Servico", cancellationToken);
             var alertaSilenciadoExists = await ColunaExisteAsync(local, "ItensListaDesejos", "AlertaBibliotecaSilenciado", cancellationToken);
+            var iniciadoEmExists = await ColunaExisteAsync(local, "AcompanhamentosJogos", "IniciadoEm", cancellationToken);
+            var avaliacaoExists = await ColunaExisteAsync(local, "AcompanhamentosJogos", "Avaliacao", cancellationToken);
             var uniqueOwnershipIndexExists = await IndiceExisteAsync(
                 local, "IX_PossesJogos_JogoId_CanalId", cancellationToken);
             var uniqueSubscriptionIndexExists = await IndiceExisteAsync(
@@ -135,6 +137,8 @@ public static class LocalDatabase
                                      !minhasAssinaturasExists ||
                                      !minhasAssinaturasIndexExists ||
                                      !alertaSilenciadoExists ||
+                                     !iniciadoEmExists ||
+                                     !avaliacaoExists ||
                                      !uniqueOwnershipIndexExists ||
                                      !uniqueSubscriptionIndexExists;
 
@@ -160,6 +164,8 @@ public static class LocalDatabase
                 resgatadoExists,
                 servicoExigidoExists,
                 alertaSilenciadoExists,
+                iniciadoEmExists,
+                avaliacaoExists,
                 cancellationToken);
 
             if (legacyNeedsMerge)
@@ -298,6 +304,8 @@ public static class LocalDatabase
         bool resgatadoExists,
         bool servicoExigidoExists,
         bool alertaSilenciadoExists,
+        bool iniciadoEmExists,
+        bool avaliacaoExists,
         CancellationToken cancellationToken)
     {
         const string criarTabelasEIndices = """
@@ -374,6 +382,17 @@ public static class LocalDatabase
                 """ALTER TABLE "ItensListaDesejos" ADD COLUMN "AlertaBibliotecaSilenciado" INTEGER NOT NULL DEFAULT 0;""",
                 cancellationToken);
         }
+
+        // Colunas opcionais e nulas: registros existentes continuam válidos sem nenhuma reescrita.
+        if (!iniciadoEmExists)
+            await contexto.Database.ExecuteSqlRawAsync(
+                """ALTER TABLE "AcompanhamentosJogos" ADD COLUMN "IniciadoEm" TEXT NULL;""",
+                cancellationToken);
+
+        if (!avaliacaoExists)
+            await contexto.Database.ExecuteSqlRawAsync(
+                """ALTER TABLE "AcompanhamentosJogos" ADD COLUMN "Avaliacao" INTEGER NULL;""",
+                cancellationToken);
 
         await transaction.CommitAsync(cancellationToken);
     }

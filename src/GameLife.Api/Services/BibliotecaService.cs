@@ -46,14 +46,22 @@ public sealed class BibliotecaService
                 acompanhamento == null
                     ? null
                     : acompanhamento.Status == StatusAcompanhamentoJogo.Zerado
-                        ? "Zerado"
+                        ? nameof(StatusAcompanhamentoJogo.Zerado)
                         : acompanhamento.Status == StatusAcompanhamentoJogo.Dropado
-                            ? "Dropado"
-                            : "NaoTerminado",
+                            ? nameof(StatusAcompanhamentoJogo.Dropado)
+                            : acompanhamento.Status == StatusAcompanhamentoJogo.Pausado
+                                ? nameof(StatusAcompanhamentoJogo.Pausado)
+                                : acompanhamento.Status == StatusAcompanhamentoJogo.Completo100
+                                    ? nameof(StatusAcompanhamentoJogo.Completo100)
+                                    : acompanhamento.Status == StatusAcompanhamentoJogo.NaoIniciado
+                                        ? nameof(StatusAcompanhamentoJogo.NaoIniciado)
+                                        : nameof(StatusAcompanhamentoJogo.NaoTerminado),
                 acompanhamento == null ? null : acompanhamento.DataStatus,
                 acompanhamento == null ? null : acompanhamento.TempoEmHoras,
                 acompanhamento == null ? null : acompanhamento.ConquistasPossiveis,
-                acompanhamento == null ? null : acompanhamento.ConquistasObtidas);
+                acompanhamento == null ? null : acompanhamento.ConquistasObtidas,
+                acompanhamento == null ? null : acompanhamento.IniciadoEm,
+                acompanhamento == null ? null : acompanhamento.Avaliacao);
     }
 
     public async Task<IReadOnlyList<JogoBibliotecaResponse>> ObterAsync(
@@ -317,7 +325,9 @@ public sealed class BibliotecaService
                                 item.DataStatus,
                                 item.TempoEmHoras,
                                 item.ConquistasPossiveis,
-                                item.ConquistasObtidas)
+                                item.ConquistasObtidas,
+                                item.IniciadoEm,
+                                item.Avaliacao)
                             : null,
                         item.ResgatadoDeAssinatura,
                         item.ServicoExigido,
@@ -441,6 +451,10 @@ public sealed class BibliotecaService
 
         if (request.ConquistasObtidas > request.ConquistasPossiveis)
             throw new BibliotecaValidationException("Conquistas obtidas não podem superar as possíveis.");
+
+        var erroProgresso = ProgressoJogo.ValidarInicioEAvaliacao(request.IniciadoEm, request.DataStatus, request.Avaliacao);
+        if (erroProgresso is not null)
+            throw new BibliotecaValidationException(erroProgresso);
     }
 
     private static void AplicarAcompanhamento(
@@ -456,6 +470,8 @@ public sealed class BibliotecaService
         tracking.TempoEmHoras = request.TempoEmHoras;
         tracking.ConquistasPossiveis = request.ConquistasPossiveis;
         tracking.ConquistasObtidas = request.ConquistasObtidas;
+        tracking.IniciadoEm = request.IniciadoEm;
+        tracking.Avaliacao = request.Avaliacao;
     }
 
     public static string NormalizarTitulo(string? value)

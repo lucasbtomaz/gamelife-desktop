@@ -184,3 +184,27 @@ test('renderiza só uma página e ordena o acervo completo na lista compacta', (
   expect(screen.getAllByRole('article')).toHaveLength(1);
   expect(screen.getByRole('heading', { name: 'Jogo 1000', exact: true })).toBeInTheDocument();
 });
+
+test('exibe os novos estados de progresso por plataforma', () => {
+  const jogo = {
+    jogoId: 9,
+    titulo: 'Jogo multiplataforma',
+    anoLancamento: 2024,
+    plataformas: [
+      { posseId: 91, nome: 'STEAM', compraDigital: true, midiaFisica: false, porAssinatura: false, acompanhamento: { status: 'Completo100', tempoEmHoras: 40, avaliacao: 9 } },
+      { posseId: 92, nome: 'PSN', compraDigital: true, midiaFisica: false, porAssinatura: false, acompanhamento: { status: 'Pausado' } },
+      { posseId: 93, nome: 'XBOX', compraDigital: true, midiaFisica: false, porAssinatura: false, acompanhamento: { status: 'NaoIniciado' } },
+      { posseId: 94, nome: 'GOG', compraDigital: true, midiaFisica: false, porAssinatura: false, acompanhamento: { status: 'Dropado' } }
+    ],
+    assinaturas: []
+  };
+
+  render(<LibraryScreen items={[jogo]} loading={false} />);
+
+  const steam = screen.getByRole('group', { name: 'STEAM' });
+  expect(within(steam).getByText('100% concluído')).toBeInTheDocument();
+  expect(within(steam).getByText('9/10')).toBeInTheDocument();
+  expect(within(screen.getByRole('group', { name: 'PSN' })).getByText('Pausado')).toBeInTheDocument();
+  expect(within(screen.getByRole('group', { name: 'XBOX' })).getByText('Não iniciado')).toBeInTheDocument();
+  expect(within(screen.getByRole('group', { name: 'GOG' })).getByText('Abandonado')).toBeInTheDocument();
+});

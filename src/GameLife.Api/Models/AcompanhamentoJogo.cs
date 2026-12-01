@@ -2,11 +2,16 @@ using System.ComponentModel.DataAnnotations;
 
 namespace gamelife_api.Models;
 
+// Os valores são gravados como inteiros no banco. Novos estados entram sempre no fim,
+// com número explícito, para não alterar o significado dos registros existentes.
 public enum StatusAcompanhamentoJogo
 {
-    NaoTerminado,
-    Zerado,
-    Dropado
+    NaoTerminado = 0,
+    Zerado = 1,
+    Dropado = 2,
+    Pausado = 3,
+    Completo100 = 4,
+    NaoIniciado = 5
 }
 
 public sealed class AcompanhamentoJogo
@@ -31,6 +36,11 @@ public sealed class AcompanhamentoJogo
 
     [Range(0, int.MaxValue)]
     public int? ConquistasObtidas { get; set; }
+
+    public DateTime? IniciadoEm { get; set; }
+
+    [Range(1, 10, ErrorMessage = "A avaliação deve ficar entre 1 e 10.")]
+    public int? Avaliacao { get; set; }
 
     public Jogo Jogo { get; set; } = null!;
     public Canal Canal { get; set; } = null!;

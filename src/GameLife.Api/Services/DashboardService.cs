@@ -38,7 +38,7 @@ public sealed class DashboardService(GameLifeDbContext contexto, PerfilService p
         var jogosDigitais = posses.Count(item => item.CompraDigital);
         var totalColecoes = await contexto.Colecoes.CountAsync(cancellationToken);
 
-        var acompanhamentosFinalizados = acompanhamentos.Where(item => item.Status == StatusAcompanhamentoJogo.Zerado).ToList();
+        var acompanhamentosFinalizados = acompanhamentos.Where(item => ProgressoJogo.EhConcluido(item.Status)).ToList();
         var horasZeradas = acompanhamentosFinalizados.Sum(item => item.TempoEmHoras ?? 0);
         var conquistasPossiveis = acompanhamentos.Sum(item => item.ConquistasPossiveis ?? 0);
         var conquistasObtidas = acompanhamentos.Sum(item => item.ConquistasObtidas ?? 0);
@@ -97,7 +97,7 @@ public sealed class DashboardService(GameLifeDbContext contexto, PerfilService p
         var alertasListaDesejos = await ObterAlertasDesejosAsync(cancellationToken);
         var jogosNaBiblioteca = posses.Select(item => item.JogoId).ToHashSet();
         var jogosEncerrados = acompanhamentos
-            .Where(item => item.Status is StatusAcompanhamentoJogo.Zerado or StatusAcompanhamentoJogo.Dropado)
+            .Where(item => ProgressoJogo.EhEncerrado(item.Status))
             .Select(item => item.JogoId)
             .ToHashSet();
         var alertasSaidaCatalogo = await ObterSaidasCatalogoAsync(

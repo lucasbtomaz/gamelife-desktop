@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ehCatalogo } from '../utils/acesso.js';
 import { formatarBadgeAssinatura } from '../api/assinaturas.js';
+import { formatarAvaliacao, rotuloStatus } from '../utils/progresso.js';
 
 const jogosPorPagina = 24;
 const compararTitulo = new Intl.Collator('pt-BR', { numeric: true, sensitivity: 'base' }).compare;
@@ -15,7 +16,6 @@ const formatHours = (hours) => hours == null ? 'Não informado' : `${Number(hour
 const formatAchievements = (tracking) => tracking?.conquistasPossiveis == null
   ? 'Não informado'
   : `${tracking.conquistasObtidas ?? 0} / ${tracking.conquistasPossiveis}`;
-const statusLabels = { Zerado: 'Zerado', Dropado: 'Dropado', NaoTerminado: 'Em andamento' };
 const cardHue = (title) => [...(title ?? '')].reduce((total, char) => total + char.charCodeAt(0), 0) % 360;
 
 const estadosDeAcesso = {
@@ -191,8 +191,9 @@ export default function LibraryScreen({ items, loading, onEdit }) {
                     </div>
                     <div className="library-card-footer">
                       <span className={`library-status status-${entry.acompanhamento?.status ?? 'SemAcompanhamento'}`}>
-                        {statusLabels[entry.acompanhamento?.status] ?? 'Sem acompanhamento'}
+                        {rotuloStatus(entry.acompanhamento?.status)}
                       </span>
+                      {entry.acompanhamento?.avaliacao != null && <span className="library-rating" aria-label="Avaliação">{formatarAvaliacao(entry.acompanhamento.avaliacao)}</span>}
                     </div>
                   </section>;
                 })}

@@ -135,7 +135,22 @@ public static class LegacyDatabaseMigration
         if (await TabelaExisteAsync(source, "AcompanhamentosJogos", cancellationToken))
         {
             var destinationTrackings = await destination.AcompanhamentosJogos.ToListAsync(cancellationToken);
-            foreach (var sourceTracking in await source.AcompanhamentosJogos.AsNoTracking().ToListAsync(cancellationToken))
+            var iniciadoEm = await ColunaExisteAsync(source, "AcompanhamentosJogos", "IniciadoEm", cancellationToken)
+                ? """ "IniciadoEm" """
+                : "NULL";
+            var avaliacao = await ColunaExisteAsync(source, "AcompanhamentosJogos", "Avaliacao", cancellationToken)
+                ? """ "Avaliacao" """
+                : "NULL";
+            // Os fragmentos são constantes escolhidas conforme as colunas presentes na origem.
+            var trackingSql = $"""
+                SELECT "Id", "JogoId", "CanalId", "PosseJogoId", "Status", "DataStatus", "TempoEmHoras",
+                       "ConquistasPossiveis", "ConquistasObtidas",
+                       {iniciadoEm} AS "IniciadoEm", {avaliacao} AS "Avaliacao"
+                FROM "AcompanhamentosJogos"
+                """;
+            var sourceTrackings = await source.Database.SqlQueryRaw<LegacyTrackingRow>(trackingSql)
+                .ToListAsync(cancellationToken);
+            foreach (var sourceTracking in sourceTrackings)
             {
                 var game = gameMap[sourceTracking.JogoId];
                 var channel = channelMap[sourceTracking.CanalId];
@@ -151,11 +166,13 @@ public static class LegacyDatabaseMigration
                     JogoId = game.Id,
                     CanalId = channel.Id,
                     PosseJogoId = ownership?.Id,
-                    Status = sourceTracking.Status,
+                    Status = (StatusAcompanhamentoJogo)sourceTracking.Status,
                     DataStatus = sourceTracking.DataStatus,
                     TempoEmHoras = sourceTracking.TempoEmHoras,
                     ConquistasPossiveis = sourceTracking.ConquistasPossiveis,
-                    ConquistasObtidas = sourceTracking.ConquistasObtidas
+                    ConquistasObtidas = sourceTracking.ConquistasObtidas,
+                    IniciadoEm = sourceTracking.IniciadoEm,
+                    Avaliacao = sourceTracking.Avaliacao
                 };
                 destination.AcompanhamentosJogos.Add(tracking);
                 destinationTrackings.Add(tracking);
@@ -202,6 +219,19 @@ public static class LegacyDatabaseMigration
         bool ResgatadoDeAssinatura,
         string? ServicoExigido,
         DateTime? AdquiridoEm);
+
+    private sealed record LegacyTrackingRow(
+        int Id,
+        int JogoId,
+        int CanalId,
+        int? PosseJogoId,
+        int Status,
+        DateTime? DataStatus,
+        decimal? TempoEmHoras,
+        int? ConquistasPossiveis,
+        int? ConquistasObtidas,
+        DateTime? IniciadoEm,
+        int? Avaliacao);
 
     private static async Task<bool> TabelaExisteAsync(
         GameLifeDbContext context,

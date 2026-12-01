@@ -25,6 +25,9 @@ namespace gamelife_api.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int");
 
+                    b.Property<int?>("Avaliacao")
+                        .HasColumnType("int");
+
                     b.Property<int>("CanalId")
                         .HasColumnType("int");
 
@@ -35,6 +38,9 @@ namespace gamelife_api.Migrations
                         .HasColumnType("int");
 
                     b.Property<DateTime?>("DataStatus")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<DateTime?>("IniciadoEm")
                         .HasColumnType("datetime(6)");
 
                     b.Property<int>("JogoId")

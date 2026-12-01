@@ -27,3 +27,19 @@ test('alterna para o modo Wrapped Anual', async () => {
   fireEvent.click(botaoWrapped);
   expect(await screen.findByText('Seu Ano no Mundo dos Games')).toBeInTheDocument();
 });
+
+test('conta jogos 100% concluídos entre os zerados', async () => {
+  fetch.mockResolvedValue({
+    ok: true,
+    json: async () => [
+      { id: 1, titulo: 'Elden Ring', plataforma: 'PlayStation 5', status: 'NaoTerminado', tempoEmHoras: 71, dataStatus: '2026-11-02' },
+      { id: 2, titulo: 'Hades II', plataforma: 'STEAM', status: 'Zerado', tempoEmHoras: 38, dataStatus: '2026-11-04' },
+      { id: 3, titulo: 'Celeste', plataforma: 'STEAM', status: 'Completo100', tempoEmHoras: 20, dataStatus: '2026-11-05' }
+    ]
+  });
+  render(<PainelRetrospectiva />);
+
+  expect(await screen.findByRole('button', { name: 'Zerados (2)' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Jogando (1)' })).toBeInTheDocument();
+  expect(screen.getByText('100% concluído')).toBeInTheDocument();
+});
