@@ -9,7 +9,6 @@ export default function LibraryGameScreen({ game, platforms, saving, onSubmit, o
 
     <header className="page-header">
       <div>
-        <span className="eyebrow">{editing ? 'EDITAR FICHA' : 'NOVA FICHA'}</span>
         <h1>{editing ? `Editar ${game.titulo}` : 'Adicionar jogo'}</h1>
         <p>{editing
           ? 'Atualize as plataformas e as informações opcionais deste jogo.'

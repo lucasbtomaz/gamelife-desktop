@@ -101,3 +101,18 @@ test('omite a região quando não há saídas próximas', () => {
   render(<HomeDashboard perfil={{}} dashboard={{ alertasSaidaCatalogo: [] }} />);
   expect(screen.queryByRole('region', { name: 'Saindo do catálogo' })).not.toBeInTheDocument();
 });
+
+test('destaca o jogo escolhido na vitrine e some quando os recentes estão desligados', () => {
+  const detalhes = {
+    1: { jogoId: 1, titulo: 'Celeste', plataforma: 'STEAM', status: 'Zerado', tempoEmHoras: 38, conquistasObtidas: 20, conquistasPossiveis: 32, dataStatus: '2026-02-01' },
+    2: { jogoId: 2, titulo: 'Hades', plataforma: 'STEAM', status: 'NaoTerminado', tempoEmHoras: 12, dataStatus: '2026-01-01' }
+  };
+  const { rerender } = render(<HomeDashboard dashboard={dashboard} detalhes={detalhes} perfil={perfil} />);
+  expect(screen.getByRole('heading', { name: 'Celeste' })).toBeInTheDocument();
+  expect(screen.getByText('20 de 32 conquistas')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Destacar Hades' }));
+  expect(screen.getByRole('heading', { name: 'Hades' })).toBeInTheDocument();
+  expect(screen.getByText('Em andamento, STEAM, 12 horas jogadas')).toBeInTheDocument();
+  rerender(<HomeDashboard dashboard={dashboard} detalhes={detalhes} perfil={{ ...perfil, exibirJogosRecentes: false }} />);
+  expect(screen.queryByRole('region', { name: 'Jogos recentes' })).not.toBeInTheDocument();
+});

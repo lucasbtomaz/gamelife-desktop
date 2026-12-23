@@ -84,7 +84,6 @@ export default function FormularioRetrospectiva({ itens, emEdicao, anoSugerido, 
   return <form className="form-card retro-form" onSubmit={salvar} aria-label="Adicionar jogo à retrospectiva">
     <div className="retro-form-cabecalho">
       <div>
-        <span className="eyebrow">{emEdicao ? 'EDITAR REGISTRO' : 'REGISTRO MANUAL'}</span>
         <h2>{emEdicao ? `Editar ${emEdicao.titulo}` : 'Adicionar jogo à retrospectiva'}</h2>
         <p>Jogos de console, de outras lojas ou que a Steam não marca como zerados. {anoSugerido ? `Use datas de ${anoSugerido} para entrar neste Wrapped.` : ''}</p>
       </div>

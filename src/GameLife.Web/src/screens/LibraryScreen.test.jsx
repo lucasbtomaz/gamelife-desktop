@@ -52,7 +52,7 @@ test('exibe uma ficha para jogo com duas plataformas', () => {
   render(<LibraryScreen items={items} loading={false} />);
   const cards = screen.getAllByRole('article');
   expect(cards).toHaveLength(2);
-  const graveyard = cards.find((card) => within(card).queryByText('Graveyard Keeper'));
+  const graveyard = cards.find((card) => within(card).queryByRole('heading', { name: 'Graveyard Keeper' }));
   expect(graveyard).toBeDefined();
   expect(within(graveyard).getByText('STEAM')).toBeInTheDocument();
   expect(within(graveyard).getByText('XBOX')).toBeInTheDocument();
@@ -118,8 +118,8 @@ test('exibe badges compactas de compra e assinatura simultâneas e jogo só por 
 test('filtra a ficha quando qualquer plataforma corresponde', () => {
   render(<LibraryScreen items={items} loading={false} />);
   fireEvent.click(screen.getByRole('button', { name: 'XBOX' }));
-  expect(screen.getByText('Graveyard Keeper')).toBeInTheDocument();
-  expect(screen.queryByText('Éclipse')).not.toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Graveyard Keeper' })).toBeInTheDocument();
+  expect(screen.queryByRole('heading', { name: 'Éclipse' })).not.toBeInTheDocument();
   expect(screen.getByRole('group', { name: 'XBOX' })).toBeInTheDocument();
   expect(screen.queryByRole('group', { name: 'STEAM' })).not.toBeInTheDocument();
 });
@@ -127,17 +127,17 @@ test('filtra a ficha quando qualquer plataforma corresponde', () => {
 test('filtro físico mantém somente plataformas físicas visíveis', () => {
   render(<LibraryScreen items={items} loading={false} />);
   fireEvent.click(screen.getByRole('checkbox', { name: 'Apenas mídia física' }));
-  expect(screen.getByText('Graveyard Keeper')).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Graveyard Keeper' })).toBeInTheDocument();
   expect(screen.getByRole('group', { name: 'XBOX' })).toBeInTheDocument();
   expect(screen.queryByRole('group', { name: 'STEAM' })).not.toBeInTheDocument();
-  expect(screen.queryByText('Éclipse')).not.toBeInTheDocument();
+  expect(screen.queryByRole('heading', { name: 'Éclipse' })).not.toBeInTheDocument();
 });
 
 test('busca continua ignorando caixa e acentos', () => {
   render(<LibraryScreen items={items} loading={false} />);
   fireEvent.change(screen.getByRole('searchbox', { name: 'Buscar jogos' }), { target: { value: 'ECLIPSE' } });
-  expect(screen.getByText('Éclipse')).toBeInTheDocument();
-  expect(screen.queryByText('Graveyard Keeper')).not.toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Éclipse' })).toBeInTheDocument();
+  expect(screen.queryByRole('heading', { name: 'Graveyard Keeper' })).not.toBeInTheDocument();
 });
 
 test('aciona a edição da ficha única selecionada', () => {
@@ -163,19 +163,19 @@ test.each([
   expect(screen.queryByRole('group', { name: 'Xbox' })).not.toBeInTheDocument();
 });
 
-test('renderiza só uma página e ordena o acervo completo na lista compacta', () => {
+test('renderiza só uma página e ordena o acervo completo nas duas exibições', () => {
   const jogos = Array.from({ length: 1001 }, (_, i) => ({
     jogoId: i + 1,
     titulo: `Jogo ${i + 1}`,
     plataformas: [{ posseId: i + 1, nome: 'PC', compraDigital: true }]
   }));
   render(<LibraryScreen items={jogos} loading={false} />);
-  expect(screen.getByLabelText('Exibição do acervo')).toHaveValue('lista');
+  expect(screen.getByLabelText('Exibição do acervo')).toHaveValue('cards');
   expect(screen.getAllByRole('article')).toHaveLength(24);
   expect(screen.getByRole('heading', { name: 'Jogo 1', exact: true })).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Próxima página' }));
   expect(screen.getByRole('heading', { name: 'Jogo 25', exact: true })).toBeInTheDocument();
-  fireEvent.change(screen.getByLabelText('Exibição do acervo'), { target: { value: 'cards' } });
+  fireEvent.change(screen.getByLabelText('Exibição do acervo'), { target: { value: 'lista' } });
   expect(screen.getAllByRole('article')).toHaveLength(24);
   expect(screen.getByRole('heading', { name: 'Jogo 25', exact: true })).toBeInTheDocument();
   fireEvent.change(screen.getByLabelText('Ordenar jogos'), { target: { value: 'titulo-desc' } });
@@ -207,4 +207,12 @@ test('exibe os novos estados de progresso por plataforma', () => {
   expect(within(screen.getByRole('group', { name: 'PSN' })).getByText('Pausado')).toBeInTheDocument();
   expect(within(screen.getByRole('group', { name: 'XBOX' })).getByText('Não iniciado')).toBeInTheDocument();
   expect(within(screen.getByRole('group', { name: 'GOG' })).getByText('Abandonado')).toBeInTheDocument();
+});
+
+test('filtra por progresso e usa a capa da Steam quando o jogo tem AppID', () => {
+  render(<LibraryScreen items={items} detalhes={{ 1: { appIdSteam: 599140 } }} loading={false} />);
+  expect(screen.getByRole('img', { name: 'Capa de Graveyard Keeper' })).toHaveAttribute('src', expect.stringContaining('/599140/'));
+  fireEvent.click(screen.getByRole('button', { name: 'Zerados' }));
+  expect(screen.getByRole('heading', { name: 'Graveyard Keeper' })).toBeInTheDocument();
+  expect(screen.queryByRole('heading', { name: 'Éclipse' })).not.toBeInTheDocument();
 });

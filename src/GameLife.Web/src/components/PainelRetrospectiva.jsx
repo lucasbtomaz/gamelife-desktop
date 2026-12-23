@@ -177,7 +177,7 @@ export default function PainelRetrospectiva({ nomeJogador = '', hoje }) {
     setGerandoImagem(true);
     setSucessoDownload(false);
     try {
-      const canvas = await html2canvas(cartaoWrappedRef.current, { backgroundColor: '#070a13', scale: 2, useCORS: true, logging: false });
+      const canvas = await html2canvas(cartaoWrappedRef.current, { backgroundColor: '#0a1330', scale: 2, useCORS: true, logging: false });
       const link = document.createElement('a');
       link.href = canvas.toDataURL('image/png');
       link.download = `retrospectiva-gamelife-${ano}.png`;
@@ -200,17 +200,16 @@ export default function PainelRetrospectiva({ nomeJogador = '', hoje }) {
     <main id="retrospectiva" className="retrospectiva-container">
       <header className="page-header retrospectiva-header">
         <div>
-          <span className="eyebrow">ESTATÍSTICAS & REVIEW</span>
           <h1>Retrospectiva de Jogos</h1>
           <p>Seu Wrapped anual desde 2020: a Steam entra sozinha e o resto você registra à mão.</p>
         </div>
 
         <div className="retrospectiva-actions">
-          <button type="button" onClick={baixarCartaoImagem} disabled={gerandoImagem} className="btn-wrapped-share btn-wrapped-download" title="Baixar imagem em PNG da retrospectiva anual">
+          <button type="button" onClick={baixarCartaoImagem} disabled={gerandoImagem} className="btn-ghost" title="Baixar imagem em PNG da retrospectiva anual">
             <Icon><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" /></Icon>
             {gerandoImagem ? 'Gerando Imagem...' : 'Baixar Cartão (PNG)'}
           </button>
-          <button type="button" onClick={copiarResumo} className="btn-wrapped-share" title="Copiar resumo em texto">
+          <button type="button" onClick={copiarResumo} className="btn-ghost" title="Copiar resumo em texto">
             <Icon><rect x="9" y="9" width="13" height="13" rx="2" ry="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></Icon>
             {copiado ? 'Texto Copiado!' : 'Compartilhar Texto'}
           </button>
@@ -247,7 +246,7 @@ export default function PainelRetrospectiva({ nomeJogador = '', hoje }) {
         <WrappedStories wrapped={wrapped} nomeJogador={nomeJogador} />
 
         <section className="retro-linha-tempo" aria-label="Linha do tempo desde 2020">
-          <div className="list-panel-header"><div><span className="eyebrow">HALL DA FAMA</span><h2>Jogos fechados por ano</h2></div></div>
+          <div className="list-panel-header"><div><h2>Jogos fechados por ano</h2></div></div>
           <div className="linha-tempo-barras">
             {linha.map((item) => <button key={item.ano} type="button" className={`linha-tempo-ano ${item.ano === ano ? 'active' : ''}`} onClick={() => setAno(item.ano)} aria-label={`${item.ano}: ${item.fechados} fechados, ${item.titulos} jogos`}>
               <span className="linha-tempo-valor">{item.fechados}</span>
@@ -260,12 +259,11 @@ export default function PainelRetrospectiva({ nomeJogador = '', hoje }) {
 
         <div className="wrapped-card-preview-section">
           <div className="preview-heading">
-            <span className="eyebrow">COMPARTILHAMENTO NAS REDES</span>
             <h2>Cartão do seu Wrapped {ano}</h2>
             <p>Baixe em PNG para mandar no WhatsApp, Discord ou nos stories.</p>
           </div>
           <div className="wrapped-card-wrapper">
-            <div ref={cartaoWrappedRef} className="spotify-wrapped-card" style={{ backgroundColor: '#070a13' }}>
+            <div ref={cartaoWrappedRef} className="spotify-wrapped-card" style={{ backgroundColor: '#0a1330' }}>
               <div className="card-brand-row">
                 <div className="brand-group">
                   <span className="brand-icon">🎮</span>
@@ -325,7 +323,6 @@ export default function PainelRetrospectiva({ nomeJogador = '', hoje }) {
       {!carregando && <section className="retrospectiva-list-panel">
         <div className="list-panel-header">
           <div>
-            <span className="eyebrow">HISTÓRICO</span>
             <h2>{modo === 'mensal' ? `Jogos de ${MESES[mes - 1]}/${ano}` : `Jogos de ${ano}`}</h2>
           </div>
           <div className="category-tabs">

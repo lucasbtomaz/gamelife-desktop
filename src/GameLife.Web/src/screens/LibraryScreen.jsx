@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { ehCatalogo } from '../utils/acesso.js';
 import { formatarBadgeAssinatura } from '../api/assinaturas.js';
-import { formatarAvaliacao, rotuloStatus } from '../utils/progresso.js';
+import { ehConcluido, formatarAvaliacao, rotuloStatus } from '../utils/progresso.js';
+import CapaJogo from '../components/CapaJogo.jsx';
 
 const jogosPorPagina = 24;
 const compararTitulo = new Intl.Collator('pt-BR', { numeric: true, sensitivity: 'base' }).compare;
@@ -16,7 +17,16 @@ const formatHours = (hours) => hours == null ? 'Não informado' : `${Number(hour
 const formatAchievements = (tracking) => tracking?.conquistasPossiveis == null
   ? 'Não informado'
   : `${tracking.conquistasObtidas ?? 0} / ${tracking.conquistasPossiveis}`;
-const cardHue = (title) => [...(title ?? '')].reduce((total, char) => total + char.charCodeAt(0), 0) % 360;
+
+const progressos = [
+  ['Todos', () => true],
+  ['Zerados', (status) => ehConcluido(status)],
+  ['Em andamento', (status) => status === 'NaoTerminado' || status === 'Pausado'],
+  ['Não iniciados', (status) => !status || status === 'NaoIniciado'],
+  ['Abandonados', (status) => status === 'Dropado']
+];
+const atendeProgresso = Object.fromEntries(progressos);
+
 
 const estadosDeAcesso = {
   BloqueadoSemAssinatura: { rotulo: 'Assinatura inativa', classe: 'access-blocked' },
@@ -57,8 +67,8 @@ const badgesDeAcesso = (entry, assinaturas) => {
   return badges;
 };
 
-export default function LibraryScreen({ items, loading, onEdit }) {
-  const [exibicao, setExibicao] = useState('lista');
+export default function LibraryScreen({ items, detalhes = {}, loading, onEdit }) {
+  const [exibicao, setExibicao] = useState('cards');
   const [ordem, setOrdem] = useState('titulo-asc');
   const [pagina, setPagina] = useState(1);
   const alterarFiltro = (setter, valor) => {
@@ -68,11 +78,27 @@ export default function LibraryScreen({ items, loading, onEdit }) {
   const [visao, setVisao] = useState('biblioteca');
   const [search, setSearch] = useState('');
   const [platform, setPlatform] = useState('Todas');
+  const [progresso, setProgresso] = useState('Todos');
   const [physicalOnly, setPhysicalOnly] = useState(false);
 
   const platforms = useMemo(() => [...new Set(items.flatMap((item) =>
     (item.plataformas ?? []).map((entry) => entry.nome)))]
     .sort((a, b) => a.localeCompare(b, 'pt-BR')), [items]);
+
+  // Contagens dos filtros laterais: consideram a visão do acervo, não os outros filtros.
+  const contagens = useMemo(() => {
+    const resultado = { plataformas: {}, progressos: {}, total: 0 };
+    for (const item of items) {
+      const entradas = (item.plataformas ?? []).filter((entry) => visao === 'todos' || ehCatalogo(entry) === (visao === 'catalogo'));
+      if (entradas.length === 0) continue;
+      resultado.total += 1;
+      for (const nome of new Set(entradas.map((entry) => entry.nome))) resultado.plataformas[nome] = (resultado.plataformas[nome] ?? 0) + 1;
+      for (const [nome, atende] of progressos) {
+        if (entradas.some((entry) => atende(entry.acompanhamento?.status))) resultado.progressos[nome] = (resultado.progressos[nome] ?? 0) + 1;
+      }
+    }
+    return resultado;
+  }, [items, visao]);
 
   const filteredGames = useMemo(() => items
     .filter((item) => normalize(item.titulo).includes(normalize(search)))
@@ -81,10 +107,11 @@ export default function LibraryScreen({ items, loading, onEdit }) {
       visiblePlatforms: (item.plataformas ?? []).filter((entry) =>
         (visao === 'todos' || ehCatalogo(entry) === (visao === 'catalogo')) &&
         (platform === 'Todas' || entry.nome === platform) &&
+        atendeProgresso[progresso](entry.acompanhamento?.status) &&
         (!physicalOnly || entry.midiaFisica))
     }))
     .filter((item) => item.visiblePlatforms.length > 0)
-    .sort(ordenarJogos[ordem]), [items, search, platform, physicalOnly, visao, ordem]);
+    .sort(ordenarJogos[ordem]), [items, search, platform, progresso, physicalOnly, visao, ordem]);
 
   const totalPaginas = Math.max(1, Math.ceil(filteredGames.length / jogosPorPagina));
   const paginaAtual = Math.min(pagina, totalPaginas);
@@ -110,33 +137,47 @@ export default function LibraryScreen({ items, loading, onEdit }) {
         <label>
           Exibição do acervo
           <select value={exibicao} onChange={(evento) => setExibicao(evento.target.value)}>
+            <option value="cards">Capas</option>
             <option value="lista">Lista compacta</option>
-            <option value="cards">Cards</option>
           </select>
         </label>
       </div>
-      <div className="library-filters" aria-label="Filtros da biblioteca">
+    </div>
+
+    <aside className="library-filters" aria-label="Filtros da biblioteca">
+      <label>
+        Acervo
         <select aria-label="Visão do acervo" value={visao} onChange={(evento) => alterarFiltro(setVisao, evento.target.value)}>
           <option value="biblioteca">Biblioteca</option>
           <option value="catalogo">Catálogo</option>
           <option value="todos">Tudo</option>
         </select>
-        <div className="platform-filters">
-          {['Todas', ...platforms].map((item) => <button
-            type="button"
-            key={item}
-            className={`btn-ghost btn-compact ${platform === item ? 'active' : ''}`}
-            aria-pressed={platform === item}
-            onClick={() => alterarFiltro(setPlatform, item)}
-          >{item}</button>)}
-        </div>
-        <label className="physical-filter">
-          <input type="checkbox" checked={physicalOnly} onChange={(event) => alterarFiltro(setPhysicalOnly, event.target.checked)} />
-          <span>Apenas mídia física</span>
-        </label>
+      </label>
+      <div className="filter-group" role="group" aria-label="Progresso">
+        <h2>Progresso</h2>
+        {progressos.map(([nome]) => <button
+          type="button"
+          key={nome}
+          aria-pressed={progresso === nome}
+          onClick={() => alterarFiltro(setProgresso, nome)}
+        >{nome}<span aria-hidden="true">{contagens.progressos[nome] ?? 0}</span></button>)}
       </div>
-    </div>
+      <div className="filter-group" role="group" aria-label="Plataforma">
+        <h2>Plataforma</h2>
+        {['Todas', ...platforms].map((item) => <button
+          type="button"
+          key={item}
+          aria-pressed={platform === item}
+          onClick={() => alterarFiltro(setPlatform, item)}
+        >{item}<span aria-hidden="true">{item === 'Todas' ? contagens.total : contagens.plataformas[item] ?? 0}</span></button>)}
+      </div>
+      <label className="physical-filter">
+        <input type="checkbox" checked={physicalOnly} onChange={(event) => alterarFiltro(setPhysicalOnly, event.target.checked)} />
+        <span>Apenas mídia física</span>
+      </label>
+    </aside>
 
+    <div className="library-results">
     {loading ? <div className="library-card-empty">Carregando biblioteca...</div> :
       filteredGames.length === 0 ? <div className="library-card-empty">Nenhum jogo encontrado com esses filtros.</div> :
         <div className={exibicao === 'lista' ? 'library-compact-list' : 'library-card-grid'}>
@@ -146,12 +187,12 @@ export default function LibraryScreen({ items, loading, onEdit }) {
             return <article
               className="library-game-card library-game-record"
               key={game.jogoId}
-              style={{ '--card-hue': cardHue(game.titulo) }}
             >
+              <CapaJogo key={detalhes[game.jogoId]?.appIdSteam ?? 'sem-arte'} titulo={game.titulo} appIdSteam={detalhes[game.jogoId]?.appIdSteam} className="library-capa" />
               <div className="library-card-cover">
                 <div className="library-card-tags">
-                  <span>{game.anoLancamento ?? 'Ano não informado'}</span>
-                  <span>{game.visiblePlatforms.length} {game.visiblePlatforms.length === 1 ? 'plataforma' : 'plataformas'}</span>
+                  {game.anoLancamento && <span>{game.anoLancamento}</span>}
+                  {game.visiblePlatforms.length > 1 && <span>{game.visiblePlatforms.length} plataformas</span>}
                 </div>
                 <h2>{game.titulo}</h2>
               </div>
@@ -218,5 +259,6 @@ export default function LibraryScreen({ items, loading, onEdit }) {
           onClick={() => setPagina(paginaAtual + 1)}>Próxima página</button>
       </nav>
     )}
+    </div>
   </section>;
 }

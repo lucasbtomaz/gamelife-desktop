@@ -2,6 +2,9 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
 import App from './App.jsx';
 
+// As capas são complemento e têm teste próprio; aqui ficam fora da sequência de respostas do fetch.
+vi.mock('./api/detalhesJogos.js', async (original) => ({ ...(await original()), listarDetalhesJogos: async () => ({}) }));
+
 beforeEach(() => {
   global.fetch = vi.fn().mockResolvedValue({ ok: true, json: async () => [] });
 });
@@ -43,7 +46,7 @@ test('mantém totais e adicionar acima da grade e abre cadastro em tela exclusiv
   expect(screen.queryByLabelText('Nome do jogo')).not.toBeInTheDocument();
 });
 
-test('mostra no perfil lateral o total persistido do dashboard', async () => {
+test('mostra no menu o total persistido do dashboard', async () => {
   fetch.mockResolvedValueOnce({
     ok: true,
     json: async () => ({
@@ -62,21 +65,22 @@ test('mostra no perfil lateral o total persistido do dashboard', async () => {
   expect(await screen.findByText('18 jogos')).toBeInTheDocument();
 });
 
-test('abre a Lista de Desejos pelo menu lateral', async () => {
+test('abre a Lista de Desejos pelo menu', async () => {
   render(<App />);
   fireEvent.click(screen.getByRole('button', { name: /lista de desejos/i }));
   expect(screen.getByRole('heading', { name: 'Lista de Desejos' })).toBeInTheDocument();
   await waitFor(() => expect(fetch).toHaveBeenCalledWith('/api/lista-desejos'));
 });
 
-test('usa ícones SVG consistentes em todas as abas do menu', () => {
+test('mostra as sete abas no menu e marca a atual', () => {
   render(<App />);
   const navigation = screen.getByRole('navigation', { name: 'Menu principal' });
-  const buttons = Array.from(navigation.querySelectorAll('button'));
-
-  expect(buttons).toHaveLength(7);
-  buttons.forEach((button) => expect(button.querySelector('svg')).not.toBeNull());
-  expect(navigation.textContent).not.toMatch(/[⌂♡✓🎧▦⚙]/u);
+  expect(Array.from(navigation.querySelectorAll('button')).map((botao) => botao.textContent)).toEqual([
+    'Início', 'Biblioteca', 'Lista de desejos', 'Jogos concluídos', 'Retrospectiva', 'Coleções', 'Configurações'
+  ]);
+  fireEvent.click(screen.getByRole('button', { name: 'Coleções' }));
+  expect(screen.getByRole('button', { name: 'Coleções' })).toHaveAttribute('aria-current', 'page');
+  expect(screen.getByRole('button', { name: 'Início' })).not.toHaveAttribute('aria-current');
 });
 
 test('adiciona um jogo pela tela exclusiva', async () => {
@@ -117,7 +121,7 @@ test('adiciona um jogo pela tela exclusiva', async () => {
       plataformas: [{ plataforma: 'PC', compraDigital: true, midiaFisica: true, porAssinatura: false }]
     })
   })));
-  expect(await screen.findByText('Hades')).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: 'Hades' })).toBeInTheDocument();
   await waitFor(() => {
     expect(fetch.mock.calls.filter(([url]) => url === '/api/acompanhamentos-jogos/resumo')).toHaveLength(2);
     expect(fetch.mock.calls.filter(([url]) => url === '/api/dashboard/inicio')).toHaveLength(2);

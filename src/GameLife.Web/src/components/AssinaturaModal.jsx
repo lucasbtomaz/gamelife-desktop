@@ -64,7 +64,6 @@ export default function AssinaturaModal({
       >
         <div className="modal-head">
           <div>
-            <span className="eyebrow">{editando ? 'EDITAR ASSINATURA' : 'NOVA ASSINATURA'}</span>
             <h2 id="titulo-modal-assinatura">{tituloJogo}</h2>
           </div>
           <button

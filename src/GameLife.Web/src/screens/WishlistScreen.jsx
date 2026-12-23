@@ -208,7 +208,6 @@ export default function WishlistScreen() {
   return <main id="lista-desejos">
     <header className="page-header">
       <div>
-        <span className="eyebrow">BACKLOG DE JOGOS</span>
         <h1>Lista de Desejos</h1>
         <p>Registre por que quer jogar e acompanhe manualmente os preços.</p>
       </div>

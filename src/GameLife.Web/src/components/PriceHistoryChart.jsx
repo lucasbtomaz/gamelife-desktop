@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 const LARGURA = 720;
 const ALTURA = 320;
 const MARGEM = { topo: 28, direita: 24, base: 58, esquerda: 76 };
-const CORES = ['#8b5cf6', '#38bdf8', '#f59e0b', '#22c55e', '#ec4899', '#f97316', '#14b8a6', '#a78bfa'];
+const CORES = ['#ffc83d', '#eaf0ff', '#7fa8ff', '#d99a2b', '#a3b2dc', '#4f7df0', '#ffe3a0', '#5f74b8'];
 
 const corDaPlataforma = (chave) => {
   const hash = String(chave).split('').reduce((total, caractere) => ((total * 31) + caractere.charCodeAt(0)) | 0, 0);

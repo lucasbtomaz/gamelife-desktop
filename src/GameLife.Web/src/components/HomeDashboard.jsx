@@ -1,4 +1,9 @@
+import { useMemo, useState } from 'react';
 import { formatarDataAssinatura } from '../api/assinaturas.js';
+import { montarRecentes } from '../api/detalhesJogos.js';
+import { rotuloStatus } from '../utils/progresso.js';
+import ArteJogo from './ArteJogo.jsx';
+import CapaJogo from './CapaJogo.jsx';
 
 const formatarPrazo = (dias) => {
   if (dias === 0) return 'hoje';
@@ -43,20 +48,62 @@ const PlatformPanel = ({ titulo, itens = [] }) => (
   </section>
 );
 
+const descreverJogo = (jogo) => {
+  const horas = Number(jogo.tempoEmHoras) || 0;
+  const partes = [jogo.status ? rotuloStatus(jogo.status) : null, jogo.plataforma,
+    horas > 0 ? `${horas.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} ${horas === 1 ? 'hora jogada' : 'horas jogadas'}` : null];
+  return partes.filter(Boolean).join(', ');
+};
+
+function Vitrine({ jogos }) {
+  const [escolhido, setEscolhido] = useState(null);
+  const jogo = jogos.find((item) => item.jogoId === escolhido) ?? jogos[0];
+  const possiveis = Number(jogo.conquistasPossiveis) || 0;
+  const obtidas = Number(jogo.conquistasObtidas) || 0;
+
+  return <section className="vitrine" aria-label="Jogos recentes">
+    <ArteJogo key={jogo.appIdSteam ?? `jogo-${jogo.jogoId}`} appIdSteam={jogo.appIdSteam} className="vitrine-arte" />
+    <div className="vitrine-destaque" aria-live="polite">
+      <h2>{jogo.titulo}</h2>
+      <p>{descreverJogo(jogo)}</p>
+      {possiveis > 0 && <div className="vitrine-conquistas">
+        <span className="progress-track" aria-hidden="true"><span style={{ width: `${Math.min(100, (obtidas / possiveis) * 100)}%` }} /></span>
+        <strong>{obtidas} de {possiveis} conquistas</strong>
+      </div>}
+    </div>
+    <h3>Seus jogos recentes</h3>
+    <div className="vitrine-capas">
+      {jogos.map((item) => <button
+        type="button"
+        key={item.jogoId}
+        aria-pressed={item.jogoId === jogo.jogoId}
+        aria-label={`Destacar ${item.titulo}`}
+        onClick={() => setEscolhido(item.jogoId)}
+      ><CapaJogo key={item.appIdSteam ?? 'sem-arte'} titulo={item.titulo} appIdSteam={item.appIdSteam} /></button>)}
+    </div>
+  </section>;
+}
+
 function HomeDashboard({
   dashboard,
+  detalhes = {},
   perfil,
   onRemoverDesejo,
   onContinuarMonitorando,
   processandoAlertaId = null
 }) {
   const resumo = dashboard?.resumo ?? {};
-  const anos = dashboard?.zeradosPorAno ?? [];
+  const anoAtual = new Date().getFullYear();
+  const anos = (dashboard?.zeradosPorAno ?? []).filter((item) => item.ano <= anoAtual || item.total > 0);
+  const maiorAno = Math.max(1, ...anos.map((item) => item.total));
+  const recentes = useMemo(() => montarRecentes(detalhes, dashboard?.jogosRecentes ?? []), [detalhes, dashboard]);
   const saidas = dashboard?.alertasSaidaCatalogo ?? [];
   const alertas = dashboard?.alertasListaDesejos ?? [];
 
   return (
     <>
+      {perfil.exibirJogosRecentes && recentes.length > 0 && <Vitrine jogos={recentes} />}
+
       {alertas.length > 0 && (
         <section className="home-alerts" aria-label="Alertas da Lista de Desejos">
           {alertas.map((alerta) => {
@@ -64,7 +111,6 @@ function HomeDashboard({
             return (
               <article className="home-alert-card" key={alerta.desejoId}>
                 <div className="home-alert-content">
-                  <span className="eyebrow">JOGO JÁ NA BIBLIOTECA</span>
                   <h2>{alerta.titulo}</h2>
                   <p>
                     Este jogo já está na sua Biblioteca, mas ainda possui preços monitorados na Lista de Desejos.
@@ -98,15 +144,6 @@ function HomeDashboard({
           })}
         </section>
       )}
-
-      <section className="dashboard-profile">
-        <div className="profile-card">
-          {perfil.fotoDataUrl
-            ? <img src={perfil.fotoDataUrl} alt="Foto do perfil" />
-            : <span className="large-avatar">{perfil.nome?.slice(0, 2).toUpperCase()}</span>}
-          <div><span className="eyebrow">PERFIL LOCAL</span><h2>{perfil.nome || 'Jogador'}</h2></div>
-        </div>
-      </section>
 
       {saidas.length > 0 && (
         <section className="home-alerts" aria-label="Saindo do catálogo">
@@ -143,23 +180,16 @@ function HomeDashboard({
         <h2>Total zerados por ano</h2>
         <div className="year-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(70px, 1fr))' }}>
           {anos.map((item) => (
-            <article className="year-stat" key={item.ano}>
-              <span>{item.ano}</span>
+            <article className={`year-stat ${item.ano === anoAtual ? 'is-atual' : ''}`} key={item.ano}>
               <strong>{item.total}</strong>
+              <i aria-hidden="true" style={{ height: `${(item.total / maiorAno) * 110 + 2}px` }} />
+              <span>{item.ano}</span>
             </article>
           ))}
         </div>
       </section>
 
       <section className="home-columns">
-        {perfil.exibirJogosRecentes && (
-          <div className="panel-card">
-            <h2>Jogos recentes</h2>
-            {dashboard?.jogosRecentes?.length
-              ? dashboard.jogosRecentes.map((jogo) => <div className="simple-row" key={`${jogo.jogoId}-${jogo.adquiridoEm}`}><strong>{jogo.titulo}</strong><span>{jogo.plataforma}</span></div>)
-              : <p>Nenhum jogo cadastrado ainda.</p>}
-          </div>
-        )}
         <div className="panel-card">
           <h2>Troféus e conquistas</h2>
           {dashboard?.conquistas?.length

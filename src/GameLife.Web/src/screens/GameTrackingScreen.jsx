@@ -106,7 +106,7 @@ export default function GameTrackingScreen() {
   }, new Map()).values());
 
   return <main id="jogos-concluidos">
-    <header className="page-header"><div><span className="eyebrow">SEU PROGRESSO</span><h1>Jogos concluídos</h1><p>Acompanhe o progresso de cada jogo por plataforma: do backlog ao 100%.</p></div></header>
+    <header className="page-header"><div><h1>Jogos concluídos</h1><p>Acompanhe o progresso de cada jogo por plataforma: do backlog ao 100%.</p></div></header>
     <section className="tracking-layout">
       <div className="form-card tracking-form">
         <h2>{editingId ? 'Editar acompanhamento' : 'Adicionar jogo'}</h2>
